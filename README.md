@@ -51,6 +51,7 @@ Eso descarga el menú desde este repositorio y lo ejecuta. No necesitas instalar
 3. **Brave Browser**: `winget install --id Brave.Brave`
 4. **WinRAR**: `winget install --id RARLab.WinRAR`
 5. **VLC Media Player**: `winget install --id VideoLAN.VLC`
+6. **Sumatra PDF**: `winget install --id SumatraPDF.SumatraPDF --exact --silent`
 
 ## Advertencias
 
@@ -66,8 +67,6 @@ Para descargar archivos de este repositorio con PowerShell usa siempre la URL **
 ```text
 https://raw.githubusercontent.com/vmsolisr91/Maintenance/main/menu-mantenimiento.ps1
 ```
-
-No uses la URL con `/blob/`, porque esa entrega la página web de GitHub en lugar del archivo, y PowerShell marca errores como “no es una aplicación válida para esta plataforma” o `404 Not Found`.
 
 ## Archivos del repositorio
 
