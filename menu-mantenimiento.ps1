@@ -307,6 +307,12 @@ function Instalar-VLC {
     winget install --id VideoLAN.VLC --exact --accept-source-agreements --accept-package-agreements
 }
 
+function Instalar-SumatraPDF {
+    Write-Host '--- Instalar Sumatra PDF ---' -ForegroundColor Cyan
+    if (-not (Test-Winget)) { return }
+    winget install --id SumatraPDF.SumatraPDF --exact --silent
+}
+
 function Menu-Programas {
     do {
         Clear-Host
@@ -319,6 +325,7 @@ function Menu-Programas {
         Write-Host '   3. Brave Browser'
         Write-Host '   4. WinRAR'
         Write-Host '   5. VLC Media Player'
+        Write-Host '   6. Sumatra PDF'
         Write-Host '   0. Volver al menu principal'
         Write-Host ''
         $op = Read-Host 'Elige una opcion'
@@ -329,6 +336,7 @@ function Menu-Programas {
             '3' { Instalar-Brave; Pausa }
             '4' { Instalar-WinRAR; Pausa }
             '5' { Instalar-VLC; Pausa }
+            '6' { Instalar-SumatraPDF; Pausa }
             '0' { }
             default { Write-Host 'Opcion no valida.' -ForegroundColor Yellow; Pausa }
         }
