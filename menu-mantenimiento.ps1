@@ -1,0 +1,341 @@
+# ============================================================
+#  MAINTENANCE - Menu de mantenimiento de computadoras
+#  Proyecto: https://github.com/vmsolisr91/Maintenance
+#
+#  Uso (PowerShell como Administrador recomendado):
+#  irm https://raw.githubusercontent.com/vmsolisr91/Maintenance/main/menu-mantenimiento.ps1 | iex
+#
+#  Nota: texto sin acentos a proposito, para que se vea bien
+#  en Windows PowerShell 5.1 al ejecutarse con irm | iex.
+#  Todas las URL de GitHub van en Raw y SIN /blob/.
+# ============================================================
+
+$ErrorActionPreference = 'Continue'
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+
+$RepoRaw = 'https://raw.githubusercontent.com/vmsolisr91/Maintenance/main'
+
+# ------------------------- Utilidades -------------------------
+
+function Test-Admin {
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($id)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Pausa {
+    Write-Host ''
+    Read-Host 'Presiona Enter para continuar' | Out-Null
+}
+
+function Confirmar($mensaje) {
+    $r = Read-Host "$mensaje (S/N)"
+    return ($r -match '^(?i:s|si|y|yes)$')
+}
+
+function Test-Winget {
+    if (Get-Command winget -ErrorAction SilentlyContinue) { return $true }
+    Write-Host 'No se encontro winget en este equipo.' -ForegroundColor Yellow
+    Write-Host 'Instalalo desde Microsoft Store buscando "App Installer" y vuelve a intentarlo.'
+    return $false
+}
+
+function Ejecutar-ScriptRepo($archivo) {
+    # Corre el .ps1 del repo en una ventana NUEVA como Administrador,
+    # para que ese script no cierre este menu (algunos usan exit o reinician).
+    $url = "$RepoRaw/$archivo"
+    Write-Host "Abriendo ventana nueva como Administrador: $url"
+    try {
+        Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm $url | iex`""
+        Write-Host 'Ventana abierta. Revisa esa ventana para ver el avance.' -ForegroundColor Green
+    } catch {
+        Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+    }
+}
+
+# ------------------- Opciones principales -------------------
+
+function Mostrar-InfoSistema {
+    Write-Host '--- Informacion del sistema ---' -ForegroundColor Cyan
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem
+        $cs = Get-CimInstance Win32_ComputerSystem
+        $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+        Write-Host "Equipo:        $env:COMPUTERNAME"
+        Write-Host "Usuario:       $env:USERNAME"
+        Write-Host "Sistema:       $($os.Caption) $($os.OSArchitecture)"
+        Write-Host "Version:       $($os.Version)  Build $($os.BuildNumber)"
+        Write-Host "Fabricante:    $($cs.Manufacturer) $($cs.Model)"
+        Write-Host "Procesador:    $($cpu.Name)"
+        Write-Host ("RAM total:     {0:N1} GB" -f ($cs.TotalPhysicalMemory / 1GB))
+        Write-Host ("RAM libre:     {0:N1} GB" -f ($os.FreePhysicalMemory / 1MB))
+        Write-Host "Ultimo inicio: $($os.LastBootUpTime)"
+        if (Test-Admin) { Write-Host 'Administrador: Si' } else { Write-Host 'Administrador: No' }
+    } catch {
+        Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+    }
+}
+
+function Limpiar-Temporales {
+    Write-Host '--- Limpiar archivos temporales ---' -ForegroundColor Cyan
+    if (-not (Confirmar 'Se borraran los temporales del usuario y de Windows. Continuar?')) { return }
+    $rutas = @($env:TEMP, "$env:SystemRoot\Temp", "$env:LOCALAPPDATA\Temp")
+    $borrados = 0
+    foreach ($ruta in ($rutas | Select-Object -Unique)) {
+        if (Test-Path $ruta) {
+            Get-ChildItem -Path $ruta -Force -ErrorAction SilentlyContinue | ForEach-Object {
+                try {
+                    Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction Stop
+                    $borrados++
+                } catch {
+                    # Archivo en uso: se omite sin detener la limpieza.
+                }
+            }
+        }
+    }
+    Write-Host "Limpieza terminada. Elementos borrados: $borrados" -ForegroundColor Green
+    Write-Host 'Los archivos en uso se omitieron, eso es normal.'
+}
+
+function Limpiar-DNS {
+    Write-Host '--- Limpiar cache DNS ---' -ForegroundColor Cyan
+    try {
+        ipconfig /flushdns | Out-Null
+        Write-Host 'Cache DNS limpiada.' -ForegroundColor Green
+    } catch {
+        Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+    }
+}
+
+function Limpiar-PowerShell {
+    Write-Host '--- Limpiar historial de PowerShell ---' -ForegroundColor Cyan
+    if (-not (Confirmar 'Se limpiara el historial de comandos de PowerShell. Continuar?')) { return }
+    try {
+        [Microsoft.PowerShell.PSConsoleReadLine]::ClearHistory()
+        Write-Host 'Historial limpiado.' -ForegroundColor Green
+    } catch {
+        Write-Host "No se pudo limpiar con ClearHistory: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+    try {
+        $rutaHistorial = (Get-PSReadLineOption).HistorySavePath
+        Write-Host "Archivo de historial: $rutaHistorial"
+        if ($rutaHistorial -and (Test-Path $rutaHistorial)) {
+            # Abre la carpeta contenedora con el archivo seleccionado.
+            Start-Process explorer.exe -ArgumentList "/select,`"$rutaHistorial`""
+        } elseif ($rutaHistorial) {
+            $carpeta = Split-Path $rutaHistorial -Parent
+            Write-Host "El archivo aun no existe. Abriendo su carpeta: $carpeta"
+            if (Test-Path $carpeta) { Start-Process explorer.exe -ArgumentList "`"$carpeta`"" }
+        }
+    } catch {
+        Write-Host "Error al obtener la ruta del historial: $($_.Exception.Message)" -ForegroundColor Red
+    }
+}
+
+function Reiniciar-Equipo {
+    Write-Host '--- Reiniciar equipo ---' -ForegroundColor Cyan
+    Write-Host 'Guarda tu trabajo antes de continuar.' -ForegroundColor Yellow
+    if (-not (Confirmar 'Seguro que quieres reiniciar ahora?')) { return }
+    if (-not (Confirmar 'Ultima confirmacion: reiniciar?')) { return }
+    Restart-Computer -Force
+}
+
+# ---------------------- Submenu Office ----------------------
+
+function Descargar-Office {
+    Write-Host '--- Descargar Microsoft Office ---' -ForegroundColor Cyan
+    $url = "$RepoRaw/Office%202019To2024-C2R-Installer.zip"
+    $descargas = Join-Path $env:USERPROFILE 'Downloads'
+    if (-not (Test-Path $descargas)) { $descargas = $env:TEMP }
+    $zip = Join-Path $descargas 'Office 2019To2024-C2R-Installer.zip'
+    $carpeta = Join-Path $descargas 'Office-Installer'
+    Write-Host "Origen:  $url"
+    Write-Host "Destino: $zip"
+    Write-Host 'El archivo pesa unos 28 MB.'
+    if (-not (Confirmar 'Descargar y descomprimir?')) { return }
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -ErrorAction Stop
+        $bytes = [System.IO.File]::ReadAllBytes($zip)
+        if ($bytes.Length -lt 2 -or $bytes[0] -ne 0x50 -or $bytes[1] -ne 0x4B) {
+            throw 'Lo descargado no es un .zip valido. Revisa que la URL sea Raw y sin /blob/.'
+        }
+        Write-Host 'Descarga correcta. Descomprimiendo...' -ForegroundColor Green
+        Expand-Archive -LiteralPath $zip -DestinationPath $carpeta -Force -ErrorAction Stop
+        Write-Host "Listo en: $carpeta" -ForegroundColor Green
+        Start-Process explorer.exe -ArgumentList "`"$carpeta`""
+        Write-Host 'Abri la carpeta para que ejecutes el instalador que necesites.'
+    } catch {
+        Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+    }
+}
+
+function Desinstalar-Office {
+    Write-Host '--- Desinstalar Office (limpieza completa) ---' -ForegroundColor Cyan
+    Write-Host 'ATENCION: este script cierra Office, borra sus carpetas y claves' -ForegroundColor Yellow
+    Write-Host 'de registro, y REINICIA el equipo solo al terminar (10 segundos).' -ForegroundColor Yellow
+    Write-Host 'Guarda tu trabajo y cierra tus documentos antes de seguir.'
+    if (-not (Confirmar 'Continuar con la desinstalacion completa de Office?')) { return }
+    if (-not (Confirmar 'Ultima confirmacion: se reiniciara el equipo. Continuar?')) { return }
+    Ejecutar-ScriptRepo 'desintalacion_offices_full.ps1'
+}
+
+function Desinstalar-Office365 {
+    Write-Host '--- Desinstalar Office 365 / Microsoft 365 ---' -ForegroundColor Cyan
+    if (-not (Confirmar 'Continuar con la desinstalacion de Office 365?')) { return }
+    Ejecutar-ScriptRepo 'Office365-Uninstaller.ps1'
+}
+
+function Ver-ActivacionOffice {
+    Write-Host '--- Estado de activacion de Office ---' -ForegroundColor Cyan
+    $rutas = @(
+        "$env:ProgramFiles\Microsoft Office\Office16\ospp.vbs",
+        "${env:ProgramFiles(x86)}\Microsoft Office\Office16\ospp.vbs",
+        "$env:ProgramFiles\Microsoft Office\Office15\ospp.vbs",
+        "${env:ProgramFiles(x86)}\Microsoft Office\Office15\ospp.vbs"
+    )
+    $ospp = $rutas | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($ospp) {
+        Write-Host "Consultando: $ospp"
+        cscript //nologo $ospp /dstatus
+    } else {
+        Write-Host 'No se encontro Office instalado (ospp.vbs) en las rutas comunes.' -ForegroundColor Yellow
+        Write-Host 'Si tu Office es de suscripcion, revisa tu cuenta en https://account.microsoft.com/services'
+    }
+}
+
+function Menu-Office {
+    do {
+        Clear-Host
+        Write-Host '==================================================' -ForegroundColor Cyan
+        Write-Host '   MAINTENANCE - Microsoft Office' -ForegroundColor Cyan
+        Write-Host '==================================================' -ForegroundColor Cyan
+        Write-Host ''
+        Write-Host '   1. Descargar Microsoft Office'
+        Write-Host '   2. Desinstalar Office (limpieza completa, reinicia solo)'
+        Write-Host '   3. Desinstalar Office 365'
+        Write-Host '   4. Ver estado de activacion de Office'
+        Write-Host '   0. Volver al menu principal'
+        Write-Host ''
+        $op = Read-Host 'Elige una opcion'
+        Write-Host ''
+        switch ($op.Trim()) {
+            '1' { Descargar-Office; Pausa }
+            '2' { Desinstalar-Office; Pausa }
+            '3' { Desinstalar-Office365; Pausa }
+            '4' { Ver-ActivacionOffice; Pausa }
+            '0' { }
+            default { Write-Host 'Opcion no valida.' -ForegroundColor Yellow; Pausa }
+        }
+    } while ($op.Trim() -ne '0')
+}
+
+# -------------------- Submenu Programas ---------------------
+
+function Instalar-RustDesk {
+    Write-Host '--- Instalar RustDesk ---' -ForegroundColor Cyan
+    if (-not (Test-Winget)) { return }
+    winget install --id RustDesk.RustDesk -e --silent --accept-source-agreements --accept-package-agreements
+}
+
+function Instalar-Chrome {
+    Write-Host '--- Instalar Google Chrome ---' -ForegroundColor Cyan
+    $Path = $env:TEMP
+    $Installer = 'chrome_installer.exe'
+    $destino = Join-Path $Path $Installer
+    try {
+        Write-Host 'Descargando Chrome desde Google...'
+        Invoke-WebRequest -Uri 'https://dl.google.com/chrome/install/latest/chrome_installer.exe' -OutFile $destino -UseBasicParsing -ErrorAction Stop
+        Write-Host 'Instalando (acepta el permiso de Administrador si aparece)...'
+        Start-Process -FilePath $destino -Args '/silent /install' -Verb RunAs -Wait
+        Write-Host 'Chrome instalado.' -ForegroundColor Green
+    } catch {
+        Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+    } finally {
+        if (Test-Path $destino) { Remove-Item $destino -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+function Instalar-Brave {
+    Write-Host '--- Instalar Brave Browser ---' -ForegroundColor Cyan
+    if (-not (Test-Winget)) { return }
+    winget install --id Brave.Brave -e --accept-package-agreements --accept-source-agreements
+}
+
+function Instalar-WinRAR {
+    Write-Host '--- Instalar WinRAR (oficial) ---' -ForegroundColor Cyan
+    if (-not (Test-Winget)) { return }
+    winget install --id RARLab.WinRAR -e --silent --accept-source-agreements --accept-package-agreements
+}
+
+function Instalar-VLC {
+    Write-Host '--- Instalar VLC Media Player ---' -ForegroundColor Cyan
+    if (-not (Test-Winget)) { return }
+    winget install --id VideoLAN.VLC --exact --accept-source-agreements --accept-package-agreements
+}
+
+function Menu-Programas {
+    do {
+        Clear-Host
+        Write-Host '==================================================' -ForegroundColor Cyan
+        Write-Host '   MAINTENANCE - Descargar programas' -ForegroundColor Cyan
+        Write-Host '==================================================' -ForegroundColor Cyan
+        Write-Host ''
+        Write-Host '   1. RustDesk'
+        Write-Host '   2. Google Chrome'
+        Write-Host '   3. Brave Browser'
+        Write-Host '   4. WinRAR'
+        Write-Host '   5. VLC Media Player'
+        Write-Host '   0. Volver al menu principal'
+        Write-Host ''
+        $op = Read-Host 'Elige una opcion'
+        Write-Host ''
+        switch ($op.Trim()) {
+            '1' { Instalar-RustDesk; Pausa }
+            '2' { Instalar-Chrome; Pausa }
+            '3' { Instalar-Brave; Pausa }
+            '4' { Instalar-WinRAR; Pausa }
+            '5' { Instalar-VLC; Pausa }
+            '0' { }
+            default { Write-Host 'Opcion no valida.' -ForegroundColor Yellow; Pausa }
+        }
+    } while ($op.Trim() -ne '0')
+}
+
+# ----------------------- Menu principal ---------------------
+
+do {
+    Clear-Host
+    Write-Host '==================================================' -ForegroundColor Cyan
+    Write-Host '   MAINTENANCE - Mantenimiento de computadoras' -ForegroundColor Cyan
+    Write-Host '==================================================' -ForegroundColor Cyan
+    if (Test-Admin) {
+        Write-Host '   Ejecutando como Administrador' -ForegroundColor Green
+    } else {
+        Write-Host '   Sin permisos de Administrador (algunas opciones los piden)' -ForegroundColor Yellow
+    }
+    Write-Host ''
+    Write-Host '   1. Informacion del sistema'
+    Write-Host '   2. Microsoft Office  >'
+    Write-Host '   3. Descargar programas  >'
+    Write-Host '   4. Limpiar archivos temporales'
+    Write-Host '   5. Limpiar cache DNS'
+    Write-Host '   6. Limpiar PowerShell (historial)'
+    Write-Host '   7. Reiniciar equipo'
+    Write-Host '   0. Salir'
+    Write-Host ''
+
+    $opcion = Read-Host 'Elige una opcion'
+    Write-Host ''
+
+    switch ($opcion.Trim()) {
+        '1' { Mostrar-InfoSistema; Pausa }
+        '2' { Menu-Office }
+        '3' { Menu-Programas }
+        '4' { Limpiar-Temporales; Pausa }
+        '5' { Limpiar-DNS; Pausa }
+        '6' { Limpiar-PowerShell; Pausa }
+        '7' { Reiniciar-Equipo }
+        '0' { Write-Host 'Saliendo. Hasta luego.' }
+        default { Write-Host 'Opcion no valida, elige un numero del 0 al 7.' -ForegroundColor Yellow; Pausa }
+    }
+} while ($opcion.Trim() -ne '0')
