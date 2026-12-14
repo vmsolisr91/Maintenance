@@ -63,7 +63,8 @@ function Mostrar-InfoSistema {
         $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
         Write-Host "Equipo:        $env:COMPUTERNAME"
         Write-Host "Usuario:       $env:USERNAME"
-        Write-Host "Sistema:       $($os.Caption) $($os.OSArchitecture)"
+        Write-Host "Sistema:       $($os.Caption) $($os.OSArchitecture)" -ForegroundColor Green 
+        Write-Host "Arquitectura:  $($os.OSArchitecture)"-ForegroundColor Green 
         Write-Host "Version:       $($os.Version)  Build $($os.BuildNumber)"
         Write-Host "Fabricante:    $($cs.Manufacturer) $($cs.Model)"
         Write-Host "Procesador:    $($cpu.Name)"
@@ -101,6 +102,9 @@ function Limpiar-DNS {
     Write-Host '--- Limpiar cache DNS ---' -ForegroundColor Cyan
     try {
         ipconfig /flushdns | Out-Null
+        ipconfig /renew | Out-Null
+        ipconfig /release | Out-Null
+
         Write-Host 'Cache DNS limpiada.' -ForegroundColor Green
     } catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
@@ -186,21 +190,9 @@ function Desinstalar-Office365 {
 }
 
 function Ver-ActivacionOffice {
-    Write-Host '--- Estado de activacion de Office ---' -ForegroundColor Cyan
-    $rutas = @(
-        "$env:ProgramFiles\Microsoft Office\Office16\ospp.vbs",
-        "${env:ProgramFiles(x86)}\Microsoft Office\Office16\ospp.vbs",
-        "$env:ProgramFiles\Microsoft Office\Office15\ospp.vbs",
-        "${env:ProgramFiles(x86)}\Microsoft Office\Office15\ospp.vbs"
-    )
-    $ospp = $rutas | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if ($ospp) {
-        Write-Host "Consultando: $ospp"
-        cscript //nologo $ospp /dstatus
-    } else {
-        Write-Host 'No se encontro Office instalado (ospp.vbs) en las rutas comunes.' -ForegroundColor Yellow
-        Write-Host 'Si tu Office es de suscripcion, revisa tu cuenta en https://account.microsoft.com/services'
-    }
+    Write-Host '--- Activación de microsoft Office ---' -ForegroundColor Cyan
+    if (-not (Confirmar 'Continuar con activación de  Office?')) { return }
+    Ejecutar-ScriptRepo 'Office-Comand-4ct1v473.ps1'
 }
 
 function Menu-Office {
@@ -213,7 +205,7 @@ function Menu-Office {
         Write-Host '   1. Descargar Microsoft Office'
         Write-Host '   2. Desinstalar Office (limpieza completa, reinicia solo)'
         Write-Host '   3. Desinstalar Office 365'
-        Write-Host '   4. Ver estado de activacion de Office'
+        Write-Host '   4. Activacion de Office'
         Write-Host '   0. Volver al menu principal'
         Write-Host ''
         $op = Read-Host 'Elige una opcion'
@@ -315,8 +307,8 @@ do {
     }
     Write-Host ''
     Write-Host '   1. Informacion del sistema'
-    Write-Host '   2. Microsoft Office  >'
-    Write-Host '   3. Descargar programas  >'
+    Write-Host '   2. Microsoft Office'
+    Write-Host '   3. Descargar programas'
     Write-Host '   4. Limpiar archivos temporales'
     Write-Host '   5. Limpiar cache DNS'
     Write-Host '   6. Limpiar PowerShell (historial)'
