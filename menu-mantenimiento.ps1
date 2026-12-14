@@ -78,8 +78,8 @@ function Mostrar-InfoSistema {
 }
 
 function Limpiar-Temporales {
-    Write-Host '--- Limpiar archivos temporales ---' -ForegroundColor Cyan
-    if (-not (Confirmar 'Se borraran los temporales del usuario y de Windows. Continuar?')) { return }
+    Write-Host '--- Limpiar archivos temporales y Prefetch ---' -ForegroundColor Cyan
+    if (-not (Confirmar 'Se borraran los temporales del usuario, de Windows y el Prefetch. Continuar?')) { return }
     $rutas = @($env:TEMP, "$env:SystemRoot\Temp", "$env:LOCALAPPDATA\Temp")
     $borrados = 0
     foreach ($ruta in ($rutas | Select-Object -Unique)) {
@@ -94,7 +94,28 @@ function Limpiar-Temporales {
             }
         }
     }
-    Write-Host "Limpieza terminada. Elementos borrados: $borrados" -ForegroundColor Green
+    Write-Host "Temporales borrados: $borrados"
+
+    # Prefetch: solo los archivos .pf, y necesita Administrador.
+    $prefetch = "$env:SystemRoot\Prefetch"
+    if (-not (Test-Admin)) {
+        Write-Host 'Prefetch no se limpio: abre PowerShell como Administrador para incluirlo.' -ForegroundColor Yellow
+    } elseif (Test-Path $prefetch) {
+        $borradosPrefetch = 0
+        Get-ChildItem -Path $prefetch -Filter '*.pf' -Force -ErrorAction SilentlyContinue | ForEach-Object {
+            try {
+                Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop
+                $borradosPrefetch++
+            } catch {
+                # Archivo en uso: se omite sin detener la limpieza.
+            }
+        }
+        Write-Host "Prefetch limpiado. Archivos .pf borrados: $borradosPrefetch"
+    } else {
+        Write-Host "No se encontro la carpeta Prefetch: $prefetch" -ForegroundColor Yellow
+    }
+
+    Write-Host 'Limpieza terminada.' -ForegroundColor Green
     Write-Host 'Los archivos en uso se omitieron, eso es normal.'
 }
 
@@ -327,7 +348,13 @@ do {
         '5' { Limpiar-DNS; Pausa }
         '6' { Limpiar-PowerShell; Pausa }
         '7' { Reiniciar-Equipo }
-        '0' { Write-Host 'Saliendo. Hasta luego.' }
+          '0' {
+            # Al salir: limpia el historial de PowerShell y la pantalla (CLS).
+            Write-Host 'Saliendo. Hasta luego.'
+            Limpiar-PowerShell -SinConfirmar -NoAbrirCarpeta
+            Clear-Host
+           
+        }
         default { Write-Host 'Opcion no valida, elige un numero del 0 al 7.' -ForegroundColor Yellow; Pausa }
     }
 } while ($opcion.Trim() -ne '0')
