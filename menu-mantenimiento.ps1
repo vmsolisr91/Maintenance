@@ -275,9 +275,30 @@ function Instalar-Brave {
 }
 
 function Instalar-WinRAR {
-    Write-Host '--- Instalar WinRAR (oficial) ---' -ForegroundColor Cyan
-    if (-not (Test-Winget)) { return }
-    winget install --id RARLab.WinRAR -e --silent --accept-source-agreements --accept-package-agreements
+    Write-Host '--- Instalar WinRAR  ---' -ForegroundColor Cyan
+    $url = "$RepoRaw/WinRAR.v7.13.Final.ES.x64.zip"
+    $descargas = Join-Path $env:USERPROFILE 'Downloads'
+    if (-not (Test-Path $descargas)) { $descargas = $env:TEMP }
+    $zip = Join-Path $descargas 'WinRAR.v7.13.Final.ES.x64.zip'
+    $carpeta = Join-Path $descargas 'WinRAR.v7'
+    Write-Host "Origen:  $url"
+    Write-Host "Destino: $zip"
+    Write-Host 'El archivo pesa unos 28 MB.'
+    if (-not (Confirmar 'Descargar y descomprimir?')) { return }
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -ErrorAction Stop
+        $bytes = [System.IO.File]::ReadAllBytes($zip)
+        if ($bytes.Length -lt 2 -or $bytes[0] -ne 0x50 -or $bytes[1] -ne 0x4B) {
+            throw 'Lo descargado no es un .zip valido. Revisa que la URL sea Raw y sin /blob/.'
+        }
+        Write-Host 'Descarga correcta. Descomprimiendo...' -ForegroundColor Green
+        Expand-Archive -LiteralPath $zip -DestinationPath $carpeta -Force -ErrorAction Stop
+        Write-Host "Listo en: $carpeta" -ForegroundColor Green
+        Start-Process explorer.exe -ArgumentList "`"$carpeta`""
+        Write-Host 'Abri la carpeta para que ejecutes el instalador que necesites.'
+    } catch {
+        Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+    }
 }
 
 function Instalar-VLC {
