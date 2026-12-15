@@ -2,7 +2,7 @@
 
 Sistema de mantenimiento de computadoras en línea.
 
-Menú en PowerShell para tareas comunes de mantenimiento en Windows: ver información del equipo, trabajar con Microsoft Office, descargar programas, limpiar temporales y caché DNS, limpiar el historial de PowerShell y reiniciar el equipo, todo desde una sola ventana.
+Menú en PowerShell para tareas comunes de mantenimiento en Windows: ver información del equipo, deshabilitar temporalmente el antivirus, trabajar con Microsoft Office, descargar programas, limpiar temporales y caché DNS, limpiar el historial de PowerShell y reiniciar el equipo, todo desde una sola ventana.
 
 ## Uso rápido
 
@@ -22,19 +22,20 @@ Eso descarga el menú desde este repositorio y lo ejecuta. No necesitas instalar
 - PowerShell (el que ya trae Windows)
 - Conexión a internet
 - Permisos de Administrador para algunas opciones (el menú avisa cuando hacen falta)
-- `winget` para instalar programas desde el submenú de descargas. Si no lo tienes, instálalo desde Microsoft Store buscando **App Installer**.
+- `winget` para instalar algunos programas desde el submenú de descargas (`Brave Browser`, `VLC Media Player` y `Sumatra PDF`). Si no lo tienes, instálalo desde Microsoft Store buscando **App Installer**.
 
 ## Menú principal
 
 | Opción | Qué hace |
 | --- | --- |
-| 1. Información del sistema | Muestra equipo, usuario, versión de Windows, fabricante, procesador, RAM y último inicio. |
-| 2. Microsoft Office | Abre el submenú de Office. |
-| 3. Descargar programas | Abre el submenú de programas. |
-| 4. Limpiar archivos temporales y Prefetch | Borra temporales del usuario y de Windows, y los archivos `.pf` de Prefetch (requiere Administrador). Los archivos en uso se omiten. |
-| 5. Limpiar caché DNS | Ejecuta `ipconfig /flushdns`. |
-| 6. Limpiar PowerShell (historial) | Limpia el historial de comandos y abre la carpeta del archivo de historial. |
-| 7. Reiniciar equipo | Reinicia Windows, con doble confirmación. |
+| 1. Información del sistema | Muestra equipo, usuario, versión de Windows, arquitectura, fabricante, procesador, RAM total/libre y último inicio. |
+| 2. Abrir antivirus | Ejecuta [`WindowsSecurityManager.ps1`](WindowsSecurityManager.ps1) en una ventana nueva como Administrador para deshabilitar temporalmente la protección en tiempo real de Microsoft Defender y la protección basada en reputación (SmartScreen); al presionar Enter restaura los valores originales. |
+| 3. Microsoft Office | Abre el submenú de Office. |
+| 4. Descargar programas | Abre el submenú de programas. |
+| 5. Limpiar archivos temporales | Borra temporales del usuario y de Windows, y los archivos `.pf` de Prefetch (requiere Administrador). Los archivos en uso se omiten. |
+| 6. Limpiar caché DNS | Ejecuta `ipconfig /flushdns`. |
+| 7. Limpiar PowerShell (historial) | Limpia el historial de comandos en memoria y elimina el archivo de historial, abriendo su carpeta. |
+| 8. Reiniciar equipo | Reinicia Windows, con doble confirmación. |
 | 0. Salir | Limpia el historial de PowerShell, limpia la pantalla (`CLS`) y cierra el menú. |
 
 ### Submenú Microsoft Office
@@ -42,19 +43,20 @@ Eso descarga el menú desde este repositorio y lo ejecuta. No necesitas instalar
 1. **Descargar Microsoft Office**: descarga `Office 2019To2024-C2R-Installer.zip` desde este repositorio a tu carpeta de Descargas, lo descomprime y abre la carpeta para que ejecutes el instalador.
 2. **Desinstalar Office (limpieza completa)**: ejecuta [`desintalacion_offices_full.ps1`](desintalacion_offices_full.ps1) en una ventana nueva como Administrador. Cierra Office, borra sus carpetas y claves de registro y **reinicia el equipo solo al terminar**. Guarda tu trabajo antes de usarla.
 3. **Desinstalar Office 365**: ejecuta [`Office365-Uninstaller.ps1`](Office365-Uninstaller.ps1) en una ventana nueva como Administrador.
-4. **Ver estado de activación de Office**: consulta el estado de activación con `ospp.vbs /dstatus`.
+4. **Activación de Office**: ejecuta [`Office-Comand-4ct1v473.ps1`](Office-Comand-4ct1v473.ps1) en una ventana nueva como Administrador.
 
 ### Submenú Descargar programas
 
-1. **RustDesk**: `winget install --id RustDesk.RustDesk`
+1. **RustDesk**: descarga el último instalador `.exe` (`x86_64`) desde GitHub Releases e instala en modo silencioso (`--silent-install`).
 2. **Google Chrome**: instalador oficial de Google, en modo silencioso.
-3. **Brave Browser**: `winget install --id Brave.Brave`
-4. **WinRAR**: `winget install --id RARLab.WinRAR`
-5. **VLC Media Player**: `winget install --id VideoLAN.VLC`
+3. **Brave Browser**: `winget install --id Brave.Brave -e`
+4. **WinRAR**: descarga `WinRAR.v7.13.Final.ES.x64.zip` desde este repositorio a tu carpeta de Descargas, lo descomprime y abre la carpeta.
+5. **VLC Media Player**: `winget install --id VideoLAN.VLC --exact`
 6. **Sumatra PDF**: `winget install --id SumatraPDF.SumatraPDF --exact --silent`
 
 ## Advertencias
 
+- Si usas **Abrir antivirus**, cierra Microsoft Edge antes de ejecutarlo para que no sobrescriba su configuración de SmartScreen, y no cierres la ventana hasta que confirme que la protección se reactivó.
 - Guarda tu trabajo antes de desinstalar Office o reiniciar el equipo.
 - La desinstalación completa de Office reinicia el equipo automáticamente al terminar. El menú avisa y pide doble confirmación antes de lanzarla.
 - Antes de borrar, reparar o reiniciar, el menú siempre pide confirmación.
@@ -73,10 +75,12 @@ https://raw.githubusercontent.com/vmsolisr91/Maintenance/main/menu-mantenimiento
 | Archivo | Descripción |
 | --- | --- |
 | `menu-mantenimiento.ps1` | Menú principal de mantenimiento. |
+| `WindowsSecurityManager.ps1` | Deshabilita temporalmente Defender/SmartScreen y los restaura al finalizar. |
 | `desintalacion_offices_full.ps1` | Limpieza completa de Office. Reinicia al terminar. |
 | `Office365-Uninstaller.ps1` | Desinstalador de Office 365 / Microsoft 365. |
+| `Office-Comand-4ct1v473.ps1` | Script de activación de Office. |
 | `Office 2019To2024-C2R-Installer.zip` | Instalador de Office que descarga el menú. |
-| `plantilla-irm-iex-con-menu.ps1` | Plantilla base `irm \| iex` con menú. |
+| `WinRAR.v7.13.Final.ES.x64.zip` | Instalador de WinRAR que descarga el menú. |
 
 ## Licencia
 
