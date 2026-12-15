@@ -48,7 +48,46 @@ function Ejecutar-ScriptRepo($archivo) {
     try {
         Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm $url | iex`""
         Write-Host 'Ventana abierta. Revisa esa ventana para ver el avance.' -ForegroundColor Green
-    } catch {
+    }
+    catch {
+        Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+    }
+}
+
+function Descargar-ZipRepo {
+    param(
+        [string]$Titulo,
+        [string]$ArchivoUrl,
+        [string]$NombreZip,
+        [string]$CarpetaDestino,
+        [string]$TamanoAprox = '28 MB'
+    )
+
+    Write-Host "--- $Titulo ---" -ForegroundColor Cyan
+    $url = "$RepoRaw/$ArchivoUrl"
+    $descargas = Join-Path $env:USERPROFILE 'Downloads'
+    if (-not (Test-Path $descargas)) { $descargas = $env:TEMP }
+    $zip = Join-Path $descargas $NombreZip
+    $carpeta = Join-Path $descargas $CarpetaDestino
+
+    Write-Host "Origen:  $url"
+    Write-Host "Destino: $zip"
+    Write-Host "El archivo pesa unos $TamanoAprox."
+    if (-not (Confirmar 'Descargar y descomprimir?')) { return }
+
+    try {
+        Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -ErrorAction Stop
+        $bytes = [System.IO.File]::ReadAllBytes($zip)
+        if ($bytes.Length -lt 2 -or $bytes[0] -ne 0x50 -or $bytes[1] -ne 0x4B) {
+            throw 'Lo descargado no es un .zip valido. Revisa que la URL sea Raw y sin /blob/.'
+        }
+        Write-Host 'Descarga correcta. Descomprimiendo...' -ForegroundColor Green
+        Expand-Archive -LiteralPath $zip -DestinationPath $carpeta -Force -ErrorAction Stop
+        Write-Host "Listo en: $carpeta" -ForegroundColor Green
+        Start-Process explorer.exe -ArgumentList "`"$carpeta`""
+        Write-Host 'Abri la carpeta para que ejecutes el instalador que necesites.'
+    }
+    catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
     }
 }
@@ -64,7 +103,7 @@ function Mostrar-InfoSistema {
         Write-Host "Equipo:        $env:COMPUTERNAME"
         Write-Host "Usuario:       $env:USERNAME"
         Write-Host "Sistema:       $($os.Caption) $($os.OSArchitecture)" -ForegroundColor Green 
-        Write-Host "Arquitectura:  $($os.OSArchitecture)"-ForegroundColor Green 
+        Write-Host "Arquitectura:  $($os.OSArchitecture)" -ForegroundColor Green 
         Write-Host "Version:       $($os.Version)  Build $($os.BuildNumber)"
         Write-Host "Fabricante:    $($cs.Manufacturer) $($cs.Model)"
         Write-Host "Procesador:    $($cpu.Name)"
@@ -72,7 +111,8 @@ function Mostrar-InfoSistema {
         Write-Host ("RAM libre:     {0:N1} GB" -f ($os.FreePhysicalMemory / 1MB))
         Write-Host "Ultimo inicio: $($os.LastBootUpTime)"
         if (Test-Admin) { Write-Host 'Administrador: Si' } else { Write-Host 'Administrador: No' }
-    } catch {
+    }
+    catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
     }
 }
@@ -88,7 +128,8 @@ function Limpiar-Temporales {
                 try {
                     Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction Stop
                     $borrados++
-                } catch {
+                }
+                catch {
                     # Archivo en uso: se omite sin detener la limpieza.
                 }
             }
@@ -100,18 +141,21 @@ function Limpiar-Temporales {
     $prefetch = "$env:SystemRoot\Prefetch"
     if (-not (Test-Admin)) {
         Write-Host 'Prefetch no se limpio: abre PowerShell como Administrador para incluirlo.' -ForegroundColor Yellow
-    } elseif (Test-Path $prefetch) {
+    }
+    elseif (Test-Path $prefetch) {
         $borradosPrefetch = 0
         Get-ChildItem -Path $prefetch -Filter '*.pf' -Force -ErrorAction SilentlyContinue | ForEach-Object {
             try {
                 Remove-Item -LiteralPath $_.FullName -Force -ErrorAction Stop
                 $borradosPrefetch++
-            } catch {
+            }
+            catch {
                 # Archivo en uso: se omite sin detener la limpieza.
             }
         }
         Write-Host "Prefetch limpiado. Archivos .pf borrados: $borradosPrefetch"
-    } else {
+    }
+    else {
         Write-Host "No se encontro la carpeta Prefetch: $prefetch" -ForegroundColor Yellow
     }
 
@@ -123,36 +167,48 @@ function Limpiar-DNS {
     Write-Host '--- Limpiar cache DNS ---' -ForegroundColor Cyan
     try {
         ipconfig /flushdns | Out-Null
-        ipconfig /renew | Out-Null
-        ipconfig /release | Out-Null
-
+        if ($LASTEXITCODE -ne 0) { throw "ipconfig devolvio codigo $LASTEXITCODE" }
         Write-Host 'Cache DNS limpiada.' -ForegroundColor Green
-    } catch {
+    }
+    catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
     }
 }
 
 function Limpiar-PowerShell {
+    param(
+        [switch]$SinConfirmar,
+        [switch]$NoAbrirCarpeta
+    )
+
     Write-Host '--- Limpiar historial de PowerShell ---' -ForegroundColor Cyan
-    if (-not (Confirmar 'Se limpiara el historial de comandos de PowerShell. Continuar?')) { return }
+    if (-not $SinConfirmar) {
+        if (-not (Confirmar 'Se limpiara el historial de comandos de PowerShell. Continuar?')) { return }
+    }
     try {
         [Microsoft.PowerShell.PSConsoleReadLine]::ClearHistory()
         Write-Host 'Historial limpiado.' -ForegroundColor Green
-    } catch {
+    }
+    catch {
         Write-Host "No se pudo limpiar con ClearHistory: $($_.Exception.Message)" -ForegroundColor Yellow
     }
+
+    if ($NoAbrirCarpeta) { return }
+
     try {
         $rutaHistorial = (Get-PSReadLineOption).HistorySavePath
         Write-Host "Archivo de historial: $rutaHistorial"
         if ($rutaHistorial -and (Test-Path $rutaHistorial)) {
             # Abre la carpeta contenedora con el archivo seleccionado.
             Start-Process explorer.exe -ArgumentList "/select,`"$rutaHistorial`""
-        } elseif ($rutaHistorial) {
+        }
+        elseif ($rutaHistorial) {
             $carpeta = Split-Path $rutaHistorial -Parent
             Write-Host "El archivo aun no existe. Abriendo su carpeta: $carpeta"
             if (Test-Path $carpeta) { Start-Process explorer.exe -ArgumentList "`"$carpeta`"" }
         }
-    } catch {
+    }
+    catch {
         Write-Host "Error al obtener la ruta del historial: $($_.Exception.Message)" -ForegroundColor Red
     }
 }
@@ -168,30 +224,11 @@ function Reiniciar-Equipo {
 # ---------------------- Submenu Office ----------------------
 
 function Descargar-Office {
-    Write-Host '--- Descargar Microsoft Office ---' -ForegroundColor Cyan
-    $url = "$RepoRaw/Office%202019To2024-C2R-Installer.zip"
-    $descargas = Join-Path $env:USERPROFILE 'Downloads'
-    if (-not (Test-Path $descargas)) { $descargas = $env:TEMP }
-    $zip = Join-Path $descargas 'Office 2019To2024-C2R-Installer.zip'
-    $carpeta = Join-Path $descargas 'Office-Installer'
-    Write-Host "Origen:  $url"
-    Write-Host "Destino: $zip"
-    Write-Host 'El archivo pesa unos 28 MB.'
-    if (-not (Confirmar 'Descargar y descomprimir?')) { return }
-    try {
-        Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -ErrorAction Stop
-        $bytes = [System.IO.File]::ReadAllBytes($zip)
-        if ($bytes.Length -lt 2 -or $bytes[0] -ne 0x50 -or $bytes[1] -ne 0x4B) {
-            throw 'Lo descargado no es un .zip valido. Revisa que la URL sea Raw y sin /blob/.'
-        }
-        Write-Host 'Descarga correcta. Descomprimiendo...' -ForegroundColor Green
-        Expand-Archive -LiteralPath $zip -DestinationPath $carpeta -Force -ErrorAction Stop
-        Write-Host "Listo en: $carpeta" -ForegroundColor Green
-        Start-Process explorer.exe -ArgumentList "`"$carpeta`""
-        Write-Host 'Abri la carpeta para que ejecutes el instalador que necesites.'
-    } catch {
-        Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
-    }
+    Descargar-ZipRepo `
+        -Titulo 'Descargar Microsoft Office' `
+        -ArchivoUrl 'Office%202019To2024-C2R-Installer.zip' `
+        -NombreZip 'Office 2019To2024-C2R-Installer.zip' `
+        -CarpetaDestino 'Office-Installer'
 }
 
 function Desinstalar-Office {
@@ -211,8 +248,8 @@ function Desinstalar-Office365 {
 }
 
 function Ver-ActivacionOffice {
-    Write-Host '--- Activación de microsoft Office ---' -ForegroundColor Cyan
-    if (-not (Confirmar 'Continuar con activación de  Office?')) { return }
+    Write-Host '--- Activacion de Microsoft Office ---' -ForegroundColor Cyan
+    if (-not (Confirmar 'Continuar con activacion de Office?')) { return }
     Ejecutar-ScriptRepo 'Office-Comand-4ct1v473.ps1'
 }
 
@@ -246,8 +283,32 @@ function Menu-Office {
 
 function Instalar-RustDesk {
     Write-Host '--- Instalar RustDesk ---' -ForegroundColor Cyan
-    if (-not (Test-Winget)) { return }
-    winget install --id RustDesk.RustDesk -e --silent --accept-source-agreements --accept-package-agreements
+    $out = $null
+    try {
+        # Obtener la URL del instalador .exe x86_64 mas reciente desde GitHub
+        $headers = @{ 'User-Agent' = 'PowerShell-Maintenance' }
+        $release = Invoke-RestMethod -Uri 'https://api.github.com/repos/rustdesk/rustdesk/releases/latest' -Headers $headers -ErrorAction Stop
+        $asset = $release.assets | Where-Object { $_.name -like '*x86_64.exe' } | Select-Object -First 1
+        if (-not $asset) {
+            throw 'No se encontro el instalador x86_64.exe en el ultimo release de RustDesk.'
+        }
+
+        $out = Join-Path $env:TEMP $asset.name
+        Write-Host "Descargando $($asset.name)..."
+        Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $out -UseBasicParsing -ErrorAction Stop
+
+        Write-Host 'Instalando RustDesk de forma silenciosa...'
+        Start-Process -FilePath $out -ArgumentList '--silent-install' -Verb RunAs -Wait
+        Write-Host 'RustDesk instalado.' -ForegroundColor Green
+    }
+    catch {
+        Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+    }
+    finally {
+        if ($out -and (Test-Path $out)) {
+            Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 function Instalar-Chrome {
@@ -261,9 +322,11 @@ function Instalar-Chrome {
         Write-Host 'Instalando (acepta el permiso de Administrador si aparece)...'
         Start-Process -FilePath $destino -Args '/silent /install' -Verb RunAs -Wait
         Write-Host 'Chrome instalado.' -ForegroundColor Green
-    } catch {
+    }
+    catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
-    } finally {
+    }
+    finally {
         if (Test-Path $destino) { Remove-Item $destino -Force -ErrorAction SilentlyContinue }
     }
 }
@@ -275,30 +338,11 @@ function Instalar-Brave {
 }
 
 function Instalar-WinRAR {
-    Write-Host '--- Instalar WinRAR  ---' -ForegroundColor Cyan
-    $url = "$RepoRaw/WinRAR.v7.13.Final.ES.x64.zip"
-    $descargas = Join-Path $env:USERPROFILE 'Downloads'
-    if (-not (Test-Path $descargas)) { $descargas = $env:TEMP }
-    $zip = Join-Path $descargas 'WinRAR.v7.13.Final.ES.x64.zip'
-    $carpeta = Join-Path $descargas 'WinRAR.v7'
-    Write-Host "Origen:  $url"
-    Write-Host "Destino: $zip"
-    Write-Host 'El archivo pesa unos 28 MB.'
-    if (-not (Confirmar 'Descargar y descomprimir?')) { return }
-    try {
-        Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -ErrorAction Stop
-        $bytes = [System.IO.File]::ReadAllBytes($zip)
-        if ($bytes.Length -lt 2 -or $bytes[0] -ne 0x50 -or $bytes[1] -ne 0x4B) {
-            throw 'Lo descargado no es un .zip valido. Revisa que la URL sea Raw y sin /blob/.'
-        }
-        Write-Host 'Descarga correcta. Descomprimiendo...' -ForegroundColor Green
-        Expand-Archive -LiteralPath $zip -DestinationPath $carpeta -Force -ErrorAction Stop
-        Write-Host "Listo en: $carpeta" -ForegroundColor Green
-        Start-Process explorer.exe -ArgumentList "`"$carpeta`""
-        Write-Host 'Abri la carpeta para que ejecutes el instalador que necesites.'
-    } catch {
-        Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
-    }
+    Descargar-ZipRepo `
+        -Titulo 'Instalar WinRAR' `
+        -ArchivoUrl 'WinRAR.v7.13.Final.ES.x64.zip' `
+        -NombreZip 'WinRAR.v7.13.Final.ES.x64.zip' `
+        -CarpetaDestino 'WinRAR.v7'
 }
 
 function Instalar-VLC {
@@ -310,7 +354,7 @@ function Instalar-VLC {
 function Instalar-SumatraPDF {
     Write-Host '--- Instalar Sumatra PDF ---' -ForegroundColor Cyan
     if (-not (Test-Winget)) { return }
-    winget install --id SumatraPDF.SumatraPDF --exact --silent
+    winget install --id SumatraPDF.SumatraPDF --exact --silent --accept-source-agreements --accept-package-agreements
 }
 
 function Menu-Programas {
@@ -352,7 +396,8 @@ do {
     Write-Host '==================================================' -ForegroundColor Cyan
     if (Test-Admin) {
         Write-Host '   Ejecutando como Administrador' -ForegroundColor Green
-    } else {
+    }
+    else {
         Write-Host '   Sin permisos de Administrador (algunas opciones los piden)' -ForegroundColor Yellow
     }
     Write-Host ''
@@ -377,7 +422,7 @@ do {
         '5' { Limpiar-DNS; Pausa }
         '6' { Limpiar-PowerShell; Pausa }
         '7' { Reiniciar-Equipo }
-          '0' {
+        '0' {
             # Al salir: limpia el historial de PowerShell y la pantalla (CLS).
             Write-Host 'Saliendo. Hasta luego.'
             Limpiar-PowerShell -SinConfirmar -NoAbrirCarpeta
