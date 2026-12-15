@@ -1,4 +1,4 @@
-﻿# ============================================================
+# ============================================================
 #  MAINTENANCE - Menu de mantenimiento de computadoras
 #  Proyecto: https://github.com/vmsolisr91/Maintenance
 #
@@ -115,6 +115,12 @@ function Mostrar-InfoSistema {
     catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
     }
+}
+
+function Abrir-Antivirus {
+    Write-Host '--- Deshabilitar temporalmente el antivirus ---' -ForegroundColor Cyan
+    if (-not (Confirmar 'Se deshabilitara temporalmente el antivirus. Continuar?')) { return }
+    Ejecutar-ScriptRepo 'WindowsSecurityManager.ps1'
 }
 
 function Limpiar-Temporales {
@@ -408,20 +414,21 @@ do {
     Write-Host ''
     Write-Host '================== SISTEMA =====================' -ForegroundColor Magenta
     Write-Host '   1. Informacion del sistema'
+    Write-Host '   2. Deshabilitar antivirus'
     Write-Host ''
     Write-Host '================== Office ======================' -ForegroundColor Magenta
-    Write-Host '   2. Microsoft Office'
+    Write-Host '   3. Microsoft Office'
     Write-Host ''
     Write-Host '================ PROGRAMAS =====================' -ForegroundColor Magenta
-    Write-Host '   3. Descargar programas'
+    Write-Host '   4. Descargar programas'
     Write-Host ''
     Write-Host '=============== LIMPIADORES ====================' -ForegroundColor Magenta
-    Write-Host '   4. Limpiar archivos temporales'
-    Write-Host '   5. Limpiar cache DNS'
-    Write-Host '   6. Limpiar PowerShell (historial)'
+    Write-Host '   5. Limpiar archivos temporales'
+    Write-Host '   6. Limpiar cache DNS'
+    Write-Host '   7. Limpiar PowerShell (historial)'
     Write-Host ''
     Write-Host '================================================' -ForegroundColor Magenta
-    Write-Host '   7. Reiniciar equipo'
+    Write-Host '   8. Reiniciar equipo'
     Write-Host '   0. Salir'
     Write-Host ''
 
@@ -430,17 +437,18 @@ do {
 
     switch ($opcion.Trim()) {
         '1' { Mostrar-InfoSistema; Pausa }
-        '2' { Menu-Office }
-        '3' { Menu-Programas }
-        '4' { Limpiar-Temporales; Pausa }
-        '5' { Limpiar-DNS; Pausa }
-        '6' { Limpiar-PowerShell; Pausa }
-        '7' { Reiniciar-Equipo }
+        '2' { Abrir-Antivirus; Pausa }
+        '3' { Menu-Office }
+        '4' { Menu-Programas }
+        '5' { Limpiar-Temporales; Pausa }
+        '6' { Limpiar-DNS; Pausa }
+        '7' { Limpiar-PowerShell; Pausa }
+        '8' { Reiniciar-Equipo }
         '0' {
             # Al salir: limpia el historial de PowerShell y la pantalla (CLS).
             Clear-Host
             Write-Host ''
-            Write-Host ' =============================================================== ' -ForegroundColor Red
+            Write-Host ' ============================================================== ' -ForegroundColor Red
             Write-Host ''
             Write-Host ' ████   ███   ███  █████     ████ █   █  ████ █████ █████ █   █ ' -ForegroundColor Red
             Write-Host ' █   █ █   █ █   █   █      █      █ █  █       █   █     ██ ██ ' -ForegroundColor Red
