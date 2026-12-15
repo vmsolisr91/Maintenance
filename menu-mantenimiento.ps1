@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 #  MAINTENANCE - Menu de mantenimiento de computadoras
 #  Proyecto: https://github.com/vmsolisr91/Maintenance
 #
@@ -406,12 +406,21 @@ do {
         Write-Host '   Sin permisos de Administrador (algunas opciones los piden)' -ForegroundColor Yellow
     }
     Write-Host ''
+    Write-Host '================== SISTEMA =====================' -ForegroundColor Magenta
     Write-Host '   1. Informacion del sistema'
+    Write-Host ''
+    Write-Host '================== Office ======================' -ForegroundColor Magenta
     Write-Host '   2. Microsoft Office'
+    Write-Host ''
+    Write-Host '================ PROGRAMAS =====================' -ForegroundColor Magenta
     Write-Host '   3. Descargar programas'
+    Write-Host ''
+    Write-Host '=============== LIMPIADORES ====================' -ForegroundColor Magenta
     Write-Host '   4. Limpiar archivos temporales'
     Write-Host '   5. Limpiar cache DNS'
     Write-Host '   6. Limpiar PowerShell (historial)'
+    Write-Host ''
+    Write-Host '================================================' -ForegroundColor Magenta
     Write-Host '   7. Reiniciar equipo'
     Write-Host '   0. Salir'
     Write-Host ''
@@ -429,7 +438,16 @@ do {
         '7' { Reiniciar-Equipo }
         '0' {
             # Al salir: limpia el historial de PowerShell y la pantalla (CLS).
+            Clear-Host
+            Write-Host ' ████   ███   ███  █████     ████ █   █  ████ █████ █████ █   █ '
+            Write-Host ' █   █ █   █ █   █   █      █      █ █  █       █   █     ██ ██ '
+            Write-Host ' ████  █   █ █   █   █       ███    █    ███    █   ████  █ █ █ '
+            Write-Host ' █  █  █   █ █   █   █          █   █       █   █   █     █   █ '
+            Write-Host ' █   █  ███   ███    █      ████    █   ████    █   █████ █   █ '
+            Write-Host ''
             Write-Host 'Saliendo. Hasta luego.'
+            Write-Host ''
+            Write-Host ''
             Limpiar-PowerShell #-SinConfirmar -NoAbrirCarpeta
             Clear-Host
            
