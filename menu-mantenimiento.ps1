@@ -439,13 +439,20 @@ do {
         '0' {
             # Al salir: limpia el historial de PowerShell y la pantalla (CLS).
             Clear-Host
-            Write-Host ' ████   ███   ███  █████     ████ █   █  ████ █████ █████ █   █ '
-            Write-Host ' █   █ █   █ █   █   █      █      █ █  █       █   █     ██ ██ '
-            Write-Host ' ████  █   █ █   █   █       ███    █    ███    █   ████  █ █ █ '
-            Write-Host ' █  █  █   █ █   █   █          █   █       █   █   █     █   █ '
-            Write-Host ' █   █  ███   ███    █      ████    █   ████    █   █████ █   █ '
             Write-Host ''
-            Write-Host 'Saliendo. Hasta luego.'
+            Write-Host ' =============================================================== ' -ForegroundColor Red
+            Write-Host ''
+            Write-Host ' ████   ███   ███  █████     ████ █   █  ████ █████ █████ █   █ ' -ForegroundColor Red
+            Write-Host ' █   █ █   █ █   █   █      █      █ █  █       █   █     ██ ██ ' -ForegroundColor Red
+            Write-Host ' ████  █   █ █   █   █       ███    █    ███    █   ████  █ █ █ ' -ForegroundColor Red
+            Write-Host ' █  █  █   █ █   █   █          █   █       █   █   █     █   █ ' -ForegroundColor Red
+            Write-Host ' █   █  ███   ███    █      ████    █   ████    █   █████ █   █ ' -ForegroundColor Red
+            Write-Host ''
+            Write-Host 'Versión 3.1'
+            Write-Host ''
+            Write-Host ' =============================================================== ' -ForegroundColor Red
+            Write-Host ''
+            Write-Host 'Hasta luego.'
             Write-Host ''
             Write-Host ''
             Limpiar-PowerShell #-SinConfirmar -NoAbrirCarpeta
