@@ -187,29 +187,34 @@ function Limpiar-PowerShell {
     }
     try {
         [Microsoft.PowerShell.PSConsoleReadLine]::ClearHistory()
-        Write-Host 'Historial limpiado.' -ForegroundColor Green
+        Write-Host 'Historial en memoria limpiado.' -ForegroundColor Green
     }
     catch {
         Write-Host "No se pudo limpiar con ClearHistory: $($_.Exception.Message)" -ForegroundColor Yellow
     }
 
-    if ($NoAbrirCarpeta) { return }
-
     try {
         $rutaHistorial = (Get-PSReadLineOption).HistorySavePath
-        Write-Host "Archivo de historial: $rutaHistorial"
-        if ($rutaHistorial -and (Test-Path $rutaHistorial)) {
-            # Abre la carpeta contenedora con el archivo seleccionado.
-            Start-Process explorer.exe -ArgumentList "/select,`"$rutaHistorial`""
-        }
-        elseif ($rutaHistorial) {
-            $carpeta = Split-Path $rutaHistorial -Parent
-            Write-Host "El archivo aun no existe. Abriendo su carpeta: $carpeta"
-            if (Test-Path $carpeta) { Start-Process explorer.exe -ArgumentList "`"$carpeta`"" }
+        if ($rutaHistorial) {
+            Write-Host "Archivo de historial: $rutaHistorial"
+            if (Test-Path -LiteralPath $rutaHistorial) {
+                Remove-Item -LiteralPath $rutaHistorial -Force -ErrorAction Stop
+                Write-Host 'Archivo de historial eliminado.' -ForegroundColor Green
+            }
+            else {
+                Write-Host 'El archivo de historial no existe.' -ForegroundColor Yellow
+            }
+
+            if (-not $NoAbrirCarpeta) {
+                $carpeta = Split-Path $rutaHistorial -Parent
+                if ($carpeta -and (Test-Path -LiteralPath $carpeta)) {
+                    Start-Process explorer.exe -ArgumentList "`"$carpeta`""
+                }
+            }
         }
     }
     catch {
-        Write-Host "Error al obtener la ruta del historial: $($_.Exception.Message)" -ForegroundColor Red
+        Write-Host "Error al eliminar el historial o abrir la carpeta: $($_.Exception.Message)" -ForegroundColor Red
     }
 }
 
@@ -425,7 +430,7 @@ do {
         '0' {
             # Al salir: limpia el historial de PowerShell y la pantalla (CLS).
             Write-Host 'Saliendo. Hasta luego.'
-            Limpiar-PowerShell -SinConfirmar -NoAbrirCarpeta
+            Limpiar-PowerShell #-SinConfirmar -NoAbrirCarpeta
             Clear-Host
            
         }
