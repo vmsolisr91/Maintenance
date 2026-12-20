@@ -33,11 +33,78 @@ function Confirmar($mensaje) {
     return ($r -match '^(?i:s|si|y|yes)$')
 }
 
-function Test-Winget {
+function Asegurar-Winget {
+    # Si winget ya existe, no hace nada.
     if (Get-Command winget -ErrorAction SilentlyContinue) { return $true }
+
+    # A veces winget esta instalado pero esta ventana aun no lo ve.
+    $rutaAlias = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
+    if (Test-Path $rutaAlias) {
+        $env:Path = "$env:Path;$env:LOCALAPPDATA\Microsoft\WindowsApps"
+        if (Get-Command winget -ErrorAction SilentlyContinue) { return $true }
+    }
+
     Write-Host 'No se encontro winget en este equipo.' -ForegroundColor Yellow
-    Write-Host 'Instalalo desde Microsoft Store buscando "App Installer" y vuelve a intentarlo.'
-    return $false
+    Write-Host 'Se puede instalar ahora con el modulo oficial de Microsoft'
+    Write-Host '(Microsoft.WinGet.Client). Necesita internet y puede tardar'
+    Write-Host 'varios minutos.'
+
+    if (-not (Test-Admin)) {
+        Write-Host 'Para instalarlo, abre PowerShell como Administrador' -ForegroundColor Yellow
+        Write-Host 'y vuelve a entrar al menu.'
+        return $false
+    }
+
+    if (-not (Confirmar 'Instalar winget ahora?')) { return $false }
+
+    try {
+        try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+        $progressPreference = 'SilentlyContinue'
+
+        Write-Host 'Instalando winget, espera por favor...'
+        Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force | Out-Null
+
+        # Confia en PSGallery solo durante esta instalacion y luego restaura.
+        $repo = Get-PSRepository -Name PSGallery -ErrorAction SilentlyContinue
+        $confianzaOriginal = $null
+        if ($repo) { $confianzaOriginal = $repo.InstallationPolicy }
+        try {
+            if ($confianzaOriginal -and $confianzaOriginal -ne 'Trusted') {
+                Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+            }
+            Install-Module -Name Microsoft.WinGet.Client -Force -AllowClobber `
+                -Repository PSGallery -Scope AllUsers | Out-Null
+        }
+        finally {
+            if ($confianzaOriginal -and $confianzaOriginal -ne 'Trusted') {
+                Set-PSRepository -Name PSGallery -InstallationPolicy $confianzaOriginal
+            }
+        }
+
+        Import-Module Microsoft.WinGet.Client -Force
+        Repair-WinGetPackageManager -AllUsers | Out-Null
+
+        if (Test-Path $rutaAlias) {
+            $env:Path = "$env:Path;$env:LOCALAPPDATA\Microsoft\WindowsApps"
+        }
+
+        if (Get-Command winget -ErrorAction SilentlyContinue) {
+            $version = winget --version
+            Write-Host "winget instalado correctamente: $version" -ForegroundColor Green
+            return $true
+        }
+
+        Write-Host 'winget se instalo, pero esta ventana aun no lo reconoce.' -ForegroundColor Yellow
+        Write-Host 'Cierra el menu, abre PowerShell de nuevo y vuelve a entrar.'
+        return $false
+    }
+    catch {
+        Write-Host "No se pudo instalar winget: $($_.Exception.Message)" -ForegroundColor Red
+        if (Confirmar 'Abrir Microsoft Store para instalar App Installer manualmente?') {
+            Start-Process 'ms-windows-store://pdp/?ProductId=9NBLGGH4NNS1'
+        }
+        return $false
+    }
 }
 
 function Ejecutar-ScriptRepo($archivo) {
@@ -121,6 +188,12 @@ function Abrir-Antivirus {
     Write-Host '--- Deshabilitar temporalmente el antivirus ---' -ForegroundColor Cyan
     if (-not (Confirmar 'Se deshabilitara temporalmente el antivirus. Continuar?')) { return }
     Ejecutar-ScriptRepo 'WindowsSecurityManager.ps1'
+}
+
+function Inventario-Software {
+    Write-Host '--- Inventario de software ---' -ForegroundColor Cyan
+    if (-not (Confirmar 'Se generara un inventario del equipo y programas instalados en el Escritorio. Continuar?')) { return }
+    Ejecutar-ScriptRepo 'inventario-pre-formateo.ps1'
 }
 
 function Limpiar-Temporales {
@@ -294,6 +367,7 @@ function Menu-Office {
 
 function Instalar-RustDesk {
     Write-Host '--- Instalar RustDesk ---' -ForegroundColor Cyan
+    if (-not (Asegurar-Winget)) { return }
     $out = $null
     try {
         # Obtener la URL del instalador .exe x86_64 mas reciente desde GitHub
@@ -324,6 +398,7 @@ function Instalar-RustDesk {
 
 function Instalar-Chrome {
     Write-Host '--- Instalar Google Chrome ---' -ForegroundColor Cyan
+    if (-not (Asegurar-Winget)) { return }
     $Path = $env:TEMP
     $Installer = 'chrome_installer.exe'
     $destino = Join-Path $Path $Installer
@@ -343,8 +418,8 @@ function Instalar-Chrome {
 }
 
 function Instalar-Brave {
-    Write-Host '--- Instalar Brave Browser ---' -ForegroundColor Cyan
-    if (-not (Test-Winget)) { return }
+    Write-Host '--- Instalar Brave Browser ---' -ForegroundColor 
+    if (-not (Asegurar-Winget)) { return }
     winget install --id Brave.Brave -e --accept-package-agreements --accept-source-agreements
 }
 
@@ -358,13 +433,13 @@ function Instalar-WinRAR {
 
 function Instalar-VLC {
     Write-Host '--- Instalar VLC Media Player ---' -ForegroundColor Cyan
-    if (-not (Test-Winget)) { return }
+    if (-not (Asegurar-Winget)) { return }
     winget install --id VideoLAN.VLC --exact --accept-source-agreements --accept-package-agreements
 }
 
 function Instalar-SumatraPDF {
     Write-Host '--- Instalar Sumatra PDF ---' -ForegroundColor Cyan
-    if (-not (Test-Winget)) { return }
+    if (-not (Asegurar-Winget)) { return }
     winget install --id SumatraPDF.SumatraPDF --exact --silent --accept-source-agreements --accept-package-agreements
 }
 
@@ -414,21 +489,24 @@ do {
     Write-Host ''
     Write-Host '================== SISTEMA =====================' -ForegroundColor Magenta
     Write-Host '   1. Informacion del sistema'
-    Write-Host '   2. Deshabilitar antivirus'
+    Write-Host '   2. Inventario de software'
     Write-Host ''
-    Write-Host '================== Office ======================' -ForegroundColor Magenta
-    Write-Host '   3. Microsoft Office'
+    Write-Host '================== ANTIVIRUS ====================' -ForegroundColor Magenta
+    Write-Host '   3. Deshabilitar antivirus'
     Write-Host ''
-    Write-Host '================ PROGRAMAS =====================' -ForegroundColor Magenta
-    Write-Host '   4. Descargar programas'
+    Write-Host '============== MICROSOFT OFFICE =================' -ForegroundColor Magenta
+    Write-Host '   4. Microsoft Office'
     Write-Host ''
-    Write-Host '=============== LIMPIADORES ====================' -ForegroundColor Magenta
-    Write-Host '   5. Limpiar archivos temporales'
-    Write-Host '   6. Limpiar cache DNS'
-    Write-Host '   7. Limpiar PowerShell (historial)'
+    Write-Host '================ PROGRAMAS ======================' -ForegroundColor Magenta
+    Write-Host '   5. Descargar programas'
     Write-Host ''
-    Write-Host '================================================' -ForegroundColor Magenta
-    Write-Host '   8. Reiniciar equipo'
+    Write-Host '=============== LIMPIADORES =====================' -ForegroundColor Magenta
+    Write-Host '   6. Limpiar archivos temporales'
+    Write-Host '   7. Limpiar cache DNS'
+    Write-Host '   8. Limpiar PowerShell (historial)'
+    Write-Host ''
+    Write-Host '=================================================' -ForegroundColor Magenta
+    Write-Host '   9. Reiniciar equipo'
     Write-Host '   0. Salir'
     Write-Host ''
 
@@ -437,13 +515,14 @@ do {
 
     switch ($opcion.Trim()) {
         '1' { Mostrar-InfoSistema; Pausa }
-        '2' { Abrir-Antivirus; Pausa }
-        '3' { Menu-Office }
-        '4' { Menu-Programas }
-        '5' { Limpiar-Temporales; Pausa }
-        '6' { Limpiar-DNS; Pausa }
-        '7' { Limpiar-PowerShell; Pausa }
-        '8' { Reiniciar-Equipo }
+        '2' { Inventario-Software; Pausa }
+        '3' { Abrir-Antivirus; Pausa }
+        '4' { Menu-Office }
+        '5' { Menu-Programas }
+        '6' { Limpiar-Temporales; Pausa }
+        '7' { Limpiar-DNS; Pausa }
+        '8' { Limpiar-PowerShell; Pausa }
+        '9' { Reiniciar-Equipo }
         '0' {
             # Al salir: limpia el historial de PowerShell y la pantalla (CLS).
             Clear-Host
@@ -467,6 +546,6 @@ do {
             Clear-Host
            
         }
-        default { Write-Host 'Opcion no valida, elige un numero del 0 al 7.' -ForegroundColor Yellow; Pausa }
+        default { Write-Host 'Opcion no valida, elige un numero del 0 al 9.' -ForegroundColor Yellow; Pausa }
     }
 } while ($opcion.Trim() -ne '0')
