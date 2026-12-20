@@ -2,7 +2,7 @@
 
 Sistema de mantenimiento de computadoras en línea.
 
-Menú en PowerShell para tareas comunes de mantenimiento en Windows: ver información del equipo, deshabilitar temporalmente el antivirus, trabajar con Microsoft Office, descargar programas, limpiar temporales y caché DNS, limpiar el historial de PowerShell y reiniciar el equipo, todo desde una sola ventana.
+Menú en PowerShell para tareas comunes de mantenimiento en Windows: ver información del equipo, generar un inventario de software, deshabilitar temporalmente el antivirus, trabajar con Microsoft Office, descargar programas, limpiar temporales y caché DNS, limpiar el historial de PowerShell y reiniciar el equipo, todo desde una sola ventana.
 
 ## Uso rápido
 
@@ -29,13 +29,14 @@ Eso descarga el menú desde este repositorio y lo ejecuta. No necesitas instalar
 | Opción | Qué hace |
 | --- | --- |
 | 1. Información del sistema | Muestra equipo, usuario, versión de Windows, arquitectura, fabricante, procesador, RAM total/libre y último inicio. |
-| 2. Abrir antivirus | Ejecuta [`WindowsSecurityManager.ps1`](WindowsSecurityManager.ps1) en una ventana nueva como Administrador para deshabilitar temporalmente la protección en tiempo real de Microsoft Defender y la protección basada en reputación (SmartScreen); al presionar Enter restaura los valores originales. |
-| 3. Microsoft Office | Abre el submenú de Office. |
-| 4. Descargar programas | Abre el submenú de programas. |
-| 5. Limpiar archivos temporales | Borra temporales del usuario y de Windows, y los archivos `.pf` de Prefetch (requiere Administrador). Los archivos en uso se omiten. |
-| 6. Limpiar caché DNS | Ejecuta `ipconfig /flushdns`. |
-| 7. Limpiar PowerShell (historial) | Limpia el historial de comandos en memoria y elimina el archivo de historial, abriendo su carpeta. |
-| 8. Reiniciar equipo | Reinicia Windows, con doble confirmación. |
+| 2. Inventario de software | Ejecuta [`inventario-pre-formateo.ps1`](inventario-pre-formateo.ps1) para crear en el Escritorio una carpeta con `resumen.txt` (equipo, Windows, RAM, discos, red e impresoras), `programas-instalados.csv` y, si `winget` está disponible, `winget.json`. |
+| 3. Deshabilitar antivirus | Ejecuta [`WindowsSecurityManager.ps1`](WindowsSecurityManager.ps1) en una ventana nueva como Administrador para deshabilitar temporalmente la protección en tiempo real de Microsoft Defender y la protección basada en reputación (SmartScreen); al presionar Enter restaura los valores originales. |
+| 4. Microsoft Office | Abre el submenú de Office. |
+| 5. Descargar programas | Abre el submenú de programas. |
+| 6. Limpiar archivos temporales | Borra temporales del usuario y de Windows, y los archivos `.pf` de Prefetch (requiere Administrador). Los archivos en uso se omiten. |
+| 7. Limpiar caché DNS | Ejecuta `ipconfig /flushdns`. |
+| 8. Limpiar PowerShell (historial) | Limpia el historial de comandos en memoria y elimina el archivo de historial, abriendo su carpeta. |
+| 9. Reiniciar equipo | Reinicia Windows, con doble confirmación. |
 | 0. Salir | Limpia el historial de PowerShell, limpia la pantalla (`CLS`) y cierra el menú. |
 
 ### Submenú Microsoft Office
@@ -75,6 +76,7 @@ https://raw.githubusercontent.com/vmsolisr91/Maintenance/main/menu-mantenimiento
 | Archivo | Descripción |
 | --- | --- |
 | `menu-mantenimiento.ps1` | Menú principal de mantenimiento. |
+| `inventario-pre-formateo.ps1` | Genera en el Escritorio el inventario de software y resumen del equipo antes de formatear. |
 | `WindowsSecurityManager.ps1` | Deshabilita temporalmente Defender/SmartScreen y los restaura al finalizar. |
 | `desintalacion_offices_full.ps1` | Limpieza completa de Office. Reinicia al terminar. |
 | `Office365-Uninstaller.ps1` | Desinstalador de Office 365 / Microsoft 365. |
