@@ -1,4 +1,4 @@
-﻿# Inventario antes de formatear - solo lectura, sin Administrador
+# Inventario antes de formatear - solo lectura, sin Administrador
 # Crea una carpeta en el Escritorio con el resumen del equipo y la lista
 # de programas instalados, para saber que reinstalar despues.
 # No instala, no desinstala y no cambia nada del sistema.

@@ -113,7 +113,7 @@ function Ejecutar-ScriptRepo($archivo) {
     $url = "$RepoRaw/$archivo"
     Write-Host "Abriendo ventana nueva como Administrador: $url"
     try {
-        Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"irm $url | iex`""
+        Start-Process powershell.exe -Verb RunAs -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"(irm $url).TrimStart([char]0xFEFF) | iex`""
         Write-Host 'Ventana abierta. Revisa esa ventana para ver el avance.' -ForegroundColor Green
     }
     catch {
