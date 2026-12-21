@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 #  MAINTENANCE - Menu de mantenimiento de computadoras
 #  Proyecto: https://github.com/vmsolisr91/Maintenance
 #
@@ -127,7 +127,9 @@ function Descargar-ZipRepo {
         [string]$ArchivoUrl,
         [string]$NombreZip,
         [string]$CarpetaDestino,
-        [string]$TamanoAprox = '28 MB'
+        [string]$TamanoAprox = '28 MB',
+        [string]$Ejecutable = '',
+        [string]$Argumentos = ''
     )
 
     Write-Host "--- $Titulo ---" -ForegroundColor Cyan
@@ -140,7 +142,13 @@ function Descargar-ZipRepo {
     Write-Host "Origen:  $url"
     Write-Host "Destino: $zip"
     Write-Host "El archivo pesa unos $TamanoAprox."
-    if (-not (Confirmar 'Descargar y descomprimir?')) { return }
+    $mensajeConfirmacion = if ([string]::IsNullOrWhiteSpace($Ejecutable)) {
+        'Descargar y descomprimir?'
+    }
+    else {
+        'Descargar, descomprimir y ejecutar?'
+    }
+    if (-not (Confirmar $mensajeConfirmacion)) { return }
 
     try {
         Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -ErrorAction Stop
@@ -152,7 +160,24 @@ function Descargar-ZipRepo {
         Expand-Archive -LiteralPath $zip -DestinationPath $carpeta -Force -ErrorAction Stop
         Write-Host "Listo en: $carpeta" -ForegroundColor Green
         Start-Process explorer.exe -ArgumentList "`"$carpeta`""
-        Write-Host 'Abri la carpeta para que ejecutes el instalador que necesites.'
+
+        if (-not [string]::IsNullOrWhiteSpace($Ejecutable)) {
+            $rutaExe = Join-Path $carpeta $Ejecutable
+            if (-not (Test-Path $rutaExe)) {
+                throw "No se encontro $Ejecutable en $carpeta"
+            }
+
+            Write-Host "Ejecutando: $Ejecutable $Argumentos" -ForegroundColor Green
+            if ([string]::IsNullOrWhiteSpace($Argumentos)) {
+                Start-Process -FilePath $rutaExe -WorkingDirectory $carpeta -ErrorAction Stop
+            }
+            else {
+                Start-Process -FilePath $rutaExe -ArgumentList $Argumentos -WorkingDirectory $carpeta -ErrorAction Stop
+            }
+        }
+        else {
+            Write-Host 'Abri la carpeta para que ejecutes el instalador que necesites.'
+        }
     }
     catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
@@ -422,6 +447,16 @@ function Respaldo-DocumentosUSB {
 
 # ---------------------- Submenu Office ----------------------
 
+function Descargar-OfficeLTSC2024Oficial {
+    Descargar-ZipRepo `
+        -Titulo 'Descargar Microsoft Office 2024 oficial' `
+        -ArchivoUrl 'Office_LTSC_Standard_2024-oficial.zip' `
+        -NombreZip 'Office_LTSC_Standard_2024-oficial.zip' `
+        -CarpetaDestino 'OfficeLTSCStandard-Installer' `
+        -Ejecutable 'setup.exe' `
+        -Argumentos '/configure configurationes.xml'
+}
+
 function Descargar-Office {
     Descargar-ZipRepo `
         -Titulo 'Descargar Microsoft Office' `
@@ -459,19 +494,21 @@ function Menu-Office {
         Write-Host '   MAINTENANCE - Microsoft Office' -ForegroundColor Cyan
         Write-Host '==================================================' -ForegroundColor Cyan
         Write-Host ''
-        Write-Host '   1. Descargar Microsoft Office'
-        Write-Host '   2. Desinstalar Office (limpieza completa, reinicia solo)'
-        Write-Host '   3. Desinstalar Office 365'
-        Write-Host '   4. Activacion de Office'
+        Write-Host '   1. Descargar Office LTSC Standard 2024 Oficial'
+        Write-Host '   2. Descargar Microsoft Office C2R(No oficial)'
+        Write-Host '   3. Desinstalar Office (limpieza completa, reinicia solo)'
+        Write-Host '   4. Desinstalar Office 365'
+        Write-Host '   5. Activacion de Office'
         Write-Host '   0. Volver al menu principal'
         Write-Host ''
         $op = Read-Host 'Elige una opcion'
         Write-Host ''
         switch ($op.Trim()) {
-            '1' { Descargar-Office; Pausa }
-            '2' { Desinstalar-Office; Pausa }
-            '3' { Desinstalar-Office365; Pausa }
-            '4' { Ver-ActivacionOffice; Pausa }
+            '1' { Descargar-OfficeLTSC2024Oficial; Pausa }
+            '2' { Descargar-Office; Pausa }
+            '3' { Desinstalar-Office; Pausa }
+            '4' { Desinstalar-Office365; Pausa }
+            '5' { Ver-ActivacionOffice; Pausa }
             '0' { }
             default { Write-Host 'Opcion no valida.' -ForegroundColor Yellow; Pausa }
         }
