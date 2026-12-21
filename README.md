@@ -42,7 +42,7 @@ Eso descarga el menú desde este repositorio y lo ejecuta. No necesitas instalar
 
 ### Submenú Microsoft Office
 
-1. **Descargar Office LTSC Standard 2024 Oficial**: descarga `Office_LTSC_Standard_2024-oficial.zip` desde este repositorio a tu carpeta de Descargas (o `%TEMP%` si no existe), lo descomprime en `OfficeLTSCStandard-Installer`, abre la carpeta y ejecuta `setup.exe /configure configuration.xml`.
+1. **Descargar Office LTSC Standard 2024 Oficial**: descarga `Office_LTSC_Standard_2024-oficial.zip` desde este repositorio a tu carpeta de Descargas, lo descomprime y abre la carpeta para que ejecutes el instalador oficial..
 2. **Descargar Microsoft Office C2R (No oficial)**: descarga `Office 2019To2024-C2R-Installer.zip` desde este repositorio a tu carpeta de Descargas, lo descomprime y abre la carpeta para que ejecutes el instalador.
 3. **Desinstalar Office (limpieza completa)**: ejecuta [`desintalacion_offices_full.ps1`](desintalacion_offices_full.ps1) en una ventana nueva como Administrador. Cierra Office, borra sus carpetas y claves de registro y **reinicia el equipo solo al terminar**. Guarda tu trabajo antes de usarla.
 4. **Desinstalar Office 365**: ejecuta [`Office365-Uninstaller.ps1`](Office365-Uninstaller.ps1) en una ventana nueva como Administrador.
@@ -50,12 +50,12 @@ Eso descarga el menú desde este repositorio y lo ejecuta. No necesitas instalar
 
 ### Submenú Descargar programas
 
-1. **RustDesk**: descarga el último instalador `.exe` (`x86_64`) desde GitHub Releases e instala en modo silencioso (`--silent-install`).
-2. **Google Chrome**: instalador oficial de Google, en modo silencioso.
-3. **Brave Browser**: `winget install --id Brave.Brave -e`
-4. **WinRAR**: descarga `WinRAR.v7.13.Final.ES.x64.zip` desde este repositorio a tu carpeta de Descargas, lo descomprime y abre la carpeta.
-5. **VLC Media Player**: `winget install --id VideoLAN.VLC --exact`
-6. **Sumatra PDF**: `winget install --id SumatraPDF.SumatraPDF --exact --silent`
+1. **RustDesk**.
+2. **Google Chrome**
+3. **Brave Browser**
+4. **WinRAR v7.13.ES.x64**
+5. **VLC Media Player**
+6. **Sumatra PDF**
 
 ## Advertencias
 
