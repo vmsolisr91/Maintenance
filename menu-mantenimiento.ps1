@@ -1,4 +1,4 @@
-﻿# ============================================================
+# ============================================================
 #  MAINTENANCE - Menu de mantenimiento de computadoras
 #  Proyecto: https://github.com/vmsolisr91/Maintenance
 #
@@ -282,7 +282,8 @@ function Limpiar-DNS {
 function Limpiar-PowerShell {
     param(
         [switch]$SinConfirmar,
-        [switch]$NoAbrirCarpeta
+        [switch]$NoAbrirCarpeta,
+        [switch]$LimpiarDescargas
     )
 
     Write-Host '--- Limpiar historial de PowerShell ---' -ForegroundColor Cyan
@@ -319,6 +320,69 @@ function Limpiar-PowerShell {
     }
     catch {
         Write-Host "Error al eliminar el historial o abrir la carpeta: $($_.Exception.Message)" -ForegroundColor Red
+    }
+
+    if ($LimpiarDescargas) {
+        Write-Host '--- Limpiar archivos descargados por el script ---' -ForegroundColor Cyan
+        if (-not $SinConfirmar) {
+            if (-not (Confirmar 'Se eliminaran los archivos y carpetas descargados por el script. Continuar?')) { return }
+        }
+        $carpetasBase = @((Join-Path $env:USERPROFILE 'Downloads'), $env:TEMP) |
+        Where-Object { $_ -and (Test-Path -LiteralPath $_) } |
+        Select-Object -Unique
+
+        $elementosZipRepo = @(
+            'Office_LTSC_Standard_2024-oficial.zip',
+            'OfficeLTSCStandard-Installer',
+            'Office 2019To2024-C2R-Installer.zip',
+            'Office-Installer',
+            'WinRAR.v7.13.Final.ES.x64.zip',
+            'WinRAR.v7'
+        )
+
+        $eliminados = 0
+        foreach ($base in $carpetasBase) {
+            foreach ($nombre in $elementosZipRepo) {
+                $ruta = Join-Path $base $nombre
+                if (Test-Path -LiteralPath $ruta) {
+                    try {
+                        Remove-Item -LiteralPath $ruta -Recurse -Force -ErrorAction Stop
+                        Write-Host "Eliminado: $ruta" -ForegroundColor Green
+                        $eliminados++
+                    }
+                    catch {
+                        Write-Host "No se pudo eliminar $ruta`: $($_.Exception.Message)" -ForegroundColor Red
+                    }
+                }
+            }
+        }
+
+        if ($env:TEMP -and (Test-Path -LiteralPath $env:TEMP)) {
+            $tempInstaladores = @()
+            $chromeExe = Join-Path $env:TEMP 'chrome_installer.exe'
+            if (Test-Path -LiteralPath $chromeExe) {
+                $tempInstaladores += Get-Item -LiteralPath $chromeExe -ErrorAction SilentlyContinue
+            }
+            $tempInstaladores += Get-ChildItem -Path $env:TEMP -Filter 'rustdesk*x86_64.exe' -File -ErrorAction SilentlyContinue
+
+            foreach ($archivo in $tempInstaladores) {
+                try {
+                    Remove-Item -LiteralPath $archivo.FullName -Force -ErrorAction Stop
+                    Write-Host "Eliminado: $($archivo.FullName)" -ForegroundColor Green
+                    $eliminados++
+                }
+                catch {
+                    Write-Host "No se pudo eliminar $($archivo.FullName): $($_.Exception.Message)" -ForegroundColor Red
+                }
+            }
+        }
+
+        if ($eliminados -eq 0) {
+            Write-Host 'No se encontraron archivos descargados por el script.' -ForegroundColor Yellow
+        }
+        else {
+            Write-Host "Limpieza de descargas terminada. Elementos eliminados: $eliminados" -ForegroundColor Green
+        }
     }
 }
 
@@ -736,7 +800,7 @@ do {
             Write-Host 'Hasta luego.'
             Write-Host ''
             Write-Host ''
-            Limpiar-PowerShell #-SinConfirmar -NoAbrirCarpeta
+            Limpiar-PowerShell #-SinConfirmar -NoAbrirCarpeta 
             Clear-Host
            
         }
