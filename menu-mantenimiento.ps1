@@ -305,6 +305,121 @@ function Reiniciar-Equipo {
     Restart-Computer -Force
 }
 
+function Respaldo-DocumentosUSB {
+    Write-Host '--- Respaldo de documentos a USB ---' -ForegroundColor Cyan
+    Write-Host 'Copia Escritorio, Documentos, Imagenes y Descargas del usuario'
+    Write-Host 'actual a una USB o disco externo. No borra nada del equipo.'
+    Write-Host ''
+
+    # Unidades disponibles: todas menos la del sistema (normalmente C:).
+    $unidadSistema = $env:SystemDrive
+    $unidades = @(Get-CimInstance Win32_LogicalDisk |
+        Where-Object { $_.DriveType -in 2, 3 -and $_.DeviceID -ne $unidadSistema -and $_.Size -gt 0 } |
+        Sort-Object DeviceID)
+
+    if ($unidades.Count -eq 0) {
+        Write-Host 'No se encontro ninguna USB o disco externo.' -ForegroundColor Yellow
+        Write-Host 'Conecta la USB y vuelve a entrar a esta opcion.'
+        return
+    }
+
+    Write-Host 'Unidades disponibles:'
+    for ($i = 0; $i -lt $unidades.Count; $i++) {
+        $u = $unidades[$i]
+        $tipo = if ($u.DriveType -eq 2) { 'USB / extraible' } else { 'Disco' }
+        $libreGB = [math]::Round($u.FreeSpace / 1GB, 1)
+        $totalGB = [math]::Round($u.Size / 1GB, 1)
+        Write-Host "   $($i + 1). $($u.DeviceID)  $($u.VolumeName)  [$tipo]  libre: $libreGB GB de $totalGB GB"
+    }
+    Write-Host '   0. Cancelar'
+    Write-Host ''
+
+    $sel = Read-Host 'Elige la unidad destino'
+    if ($sel.Trim() -eq '0') { return }
+    $indice = 0
+    if (-not [int]::TryParse($sel.Trim(), [ref]$indice) -or $indice -lt 1 -or $indice -gt $unidades.Count) {
+        Write-Host 'Opcion no valida.' -ForegroundColor Yellow
+        return
+    }
+    $destinoUnidad = $unidades[$indice - 1]
+
+    # Carpetas a respaldar (rutas reales del usuario, aunque esten en OneDrive).
+    $carpetas = @(
+        @{ Nombre = 'Escritorio'; Ruta = [Environment]::GetFolderPath('Desktop') }
+        @{ Nombre = 'Documentos'; Ruta = [Environment]::GetFolderPath('MyDocuments') }
+        @{ Nombre = 'Imagenes'; Ruta = [Environment]::GetFolderPath('MyPictures') }
+        @{ Nombre = 'Music'; Ruta = [Environment]::GetFolderPath('MyMusic') }
+        @{ Nombre = 'Videos'; Ruta = [Environment]::GetFolderPath('MyVideos') }
+        @{ Nombre = 'Descargas'; Ruta = (Join-Path $env:USERPROFILE 'Downloads') }
+
+    ) | Where-Object { $_.Ruta -and (Test-Path $_.Ruta) }
+
+    if (@($carpetas).Count -eq 0) {
+        Write-Host 'No se encontraron las carpetas del usuario.' -ForegroundColor Yellow
+        return
+    }
+
+    # Tamano aproximado de cada carpeta y total.
+    Write-Host ''
+    Write-Host 'Calculando tamano del respaldo, espera...'
+    $totalBytes = 0
+    foreach ($c in $carpetas) {
+        $bytes = (Get-ChildItem -Path $c.Ruta -Recurse -File -Force -ErrorAction SilentlyContinue |
+            Measure-Object -Property Length -Sum).Sum
+        if (-not $bytes) { $bytes = 0 }
+        $c.Bytes = $bytes
+        $totalBytes += $bytes
+        Write-Host "   $($c.Nombre): $([math]::Round($bytes / 1GB, 2)) GB"
+    }
+    Write-Host "   TOTAL: $([math]::Round($totalBytes / 1GB, 2)) GB"
+    Write-Host "   Espacio libre en $($destinoUnidad.DeviceID): $([math]::Round($destinoUnidad.FreeSpace / 1GB, 1)) GB"
+
+    if ($totalBytes -gt $destinoUnidad.FreeSpace) {
+        Write-Host ''
+        Write-Host 'El respaldo no cabe en esa unidad.' -ForegroundColor Red
+        Write-Host 'Usa una USB mas grande o libera espacio y vuelve a intentarlo.'
+        return
+    }
+
+    $fecha = Get-Date -Format 'yyyy-MM-dd_HHmm'
+    $carpetaDestino = Join-Path "$($destinoUnidad.DeviceID)\" "Respaldo-$env:COMPUTERNAME-$fecha"
+    Write-Host ''
+    Write-Host "Destino: $carpetaDestino"
+    if (-not (Confirmar 'Iniciar el respaldo ahora?')) { return }
+
+    New-Item -ItemType Directory -Path $carpetaDestino -Force | Out-Null
+    $log = Join-Path $carpetaDestino 'respaldo-log.txt'
+    $conError = @()
+
+    foreach ($c in $carpetas) {
+        $destinoCarpeta = Join-Path $carpetaDestino $c.Nombre
+        Write-Host ''
+        Write-Host "Copiando $($c.Nombre)..." -ForegroundColor Cyan
+        # /E copia subcarpetas; sin /MIR, nunca borra en el destino.
+        robocopy $c.Ruta $destinoCarpeta /E /COPY:DAT /DCOPY:T /R:1 /W:1 /NP /TEE "/LOG+:$log" | Out-Null
+        # Robocopy: codigos 0 a 7 son correctos; 8 o mas es error.
+        if ($LASTEXITCODE -ge 8) {
+            $conError += $c.Nombre
+            Write-Host "   $($c.Nombre) termino con errores (codigo $LASTEXITCODE). Revisa respaldo-log.txt" -ForegroundColor Yellow
+        }
+        else {
+            Write-Host "   $($c.Nombre) listo." -ForegroundColor Green
+        }
+    }
+
+    Write-Host ''
+    if ($conError.Count -eq 0) {
+        Write-Host "Respaldo terminado en $carpetaDestino" -ForegroundColor Green
+    }
+    else {
+        Write-Host "Respaldo terminado con errores en: $($conError -join ', ')" -ForegroundColor Yellow
+        Write-Host 'Los archivos en uso se omiten; cierra los programas abiertos y repite si hace falta.'
+    }
+    if (Confirmar 'Abrir la carpeta del respaldo?') {
+        Start-Process explorer.exe $carpetaDestino
+    }
+}
+
 # ---------------------- Submenu Office ----------------------
 
 function Descargar-Office {
@@ -420,7 +535,8 @@ function Instalar-Chrome {
 function Instalar-Brave {
     Write-Host '--- Instalar Brave Browser ---' -ForegroundColor 
     if (-not (Asegurar-Winget)) { return }
-    winget install --id Brave.Brave -e --accept-package-agreements --accept-source-agreements
+    winget install --id Brave.Brave -e --silent --accept-source-agreements --accept-package-agreements
+
 }
 
 function Instalar-WinRAR {
@@ -434,13 +550,48 @@ function Instalar-WinRAR {
 function Instalar-VLC {
     Write-Host '--- Instalar VLC Media Player ---' -ForegroundColor Cyan
     if (-not (Asegurar-Winget)) { return }
-    winget install --id VideoLAN.VLC --exact --accept-source-agreements --accept-package-agreements
+    winget install --id VideoLAN.VLC --exact --silent --accept-source-agreements --accept-package-agreements
+
 }
 
 function Instalar-SumatraPDF {
     Write-Host '--- Instalar Sumatra PDF ---' -ForegroundColor Cyan
     if (-not (Asegurar-Winget)) { return }
     winget install --id SumatraPDF.SumatraPDF --exact --silent --accept-source-agreements --accept-package-agreements
+}
+
+function Instalar-Todos {
+    Write-Host '--- Instalar todos (kit basico) ---' -ForegroundColor Cyan
+    Write-Host 'Se instalaran uno por uno: RustDesk, Google Chrome, Brave,'
+    Write-Host 'WinRAR, VLC y Sumatra PDF.'
+    Write-Host 'Si winget no existe, primero se ofrece instalarlo.'
+    if (-not (Confirmar 'Instalar todos ahora?')) { return }
+
+    $programas = @(
+        @{ Nombre = 'RustDesk'; Funcion = 'Instalar-RustDesk' }
+        @{ Nombre = 'Google Chrome'; Funcion = 'Instalar-Chrome' }
+        @{ Nombre = 'Brave Browser'; Funcion = 'Instalar-Brave' }
+        @{ Nombre = 'WinRAR'; Funcion = 'Instalar-WinRAR' }
+        @{ Nombre = 'VLC Media Player'; Funcion = 'Instalar-VLC' }
+        @{ Nombre = 'Sumatra PDF'; Funcion = 'Instalar-SumatraPDF' }
+    )
+
+    $i = 0
+    foreach ($p in $programas) {
+        $i++
+        Write-Host ''
+        Write-Host "[$i/$($programas.Count)] $($p.Nombre)" -ForegroundColor Cyan
+        try {
+            & $p.Funcion
+        }
+        catch {
+            Write-Host "Error con $($p.Nombre): $($_.Exception.Message)" -ForegroundColor Red
+            Write-Host 'Se continua con el siguiente programa.'
+        }
+    }
+
+    Write-Host ''
+    Write-Host 'Proceso terminado. Revisa arriba si algun programa marco error.' -ForegroundColor Green
 }
 
 function Menu-Programas {
@@ -456,6 +607,7 @@ function Menu-Programas {
         Write-Host '   4. WinRAR'
         Write-Host '   5. VLC Media Player'
         Write-Host '   6. Sumatra PDF'
+        Write-Host '   7. Instalar todos'
         Write-Host '   0. Volver al menu principal'
         Write-Host ''
         $op = Read-Host 'Elige una opcion'
@@ -467,6 +619,7 @@ function Menu-Programas {
             '4' { Instalar-WinRAR; Pausa }
             '5' { Instalar-VLC; Pausa }
             '6' { Instalar-SumatraPDF; Pausa }
+            '7' { Instalar-Todos; Pausa }
             '0' { }
             default { Write-Host 'Opcion no valida.' -ForegroundColor Yellow; Pausa }
         }
@@ -491,22 +644,25 @@ do {
     Write-Host '   1. Informacion del sistema'
     Write-Host '   2. Inventario de software'
     Write-Host ''
+    Write-Host '=========== RESPALDO DE INFORMACIÓN =============' -ForegroundColor Magenta
+    Write-Host '   3. Respaldo de documentos a USB'
+    Write-Host ''
     Write-Host '================== ANTIVIRUS ====================' -ForegroundColor Magenta
-    Write-Host '   3. Deshabilitar antivirus'
+    Write-Host '   4. Deshabilitar antivirus'
     Write-Host ''
     Write-Host '============== MICROSOFT OFFICE =================' -ForegroundColor Magenta
-    Write-Host '   4. Microsoft Office'
+    Write-Host '   5. Microsoft Office'
     Write-Host ''
     Write-Host '================ PROGRAMAS ======================' -ForegroundColor Magenta
-    Write-Host '   5. Descargar programas'
+    Write-Host '   6. Descargar programas'
     Write-Host ''
     Write-Host '=============== LIMPIADORES =====================' -ForegroundColor Magenta
-    Write-Host '   6. Limpiar archivos temporales'
-    Write-Host '   7. Limpiar cache DNS'
-    Write-Host '   8. Limpiar PowerShell (historial)'
+    Write-Host '   7. Limpiar archivos temporales'
+    Write-Host '   8. Limpiar cache DNS'
+    Write-Host '   9. Limpiar PowerShell (historial)'
     Write-Host ''
     Write-Host '=================================================' -ForegroundColor Magenta
-    Write-Host '   9. Reiniciar equipo'
+    Write-Host '   10. Reiniciar equipo'
     Write-Host '   0. Salir'
     Write-Host ''
 
@@ -516,13 +672,14 @@ do {
     switch ($opcion.Trim()) {
         '1' { Mostrar-InfoSistema; Pausa }
         '2' { Inventario-Software; Pausa }
-        '3' { Abrir-Antivirus; Pausa }
-        '4' { Menu-Office }
-        '5' { Menu-Programas }
-        '6' { Limpiar-Temporales; Pausa }
-        '7' { Limpiar-DNS; Pausa }
-        '8' { Limpiar-PowerShell; Pausa }
-        '9' { Reiniciar-Equipo }
+        '3' { Respaldo-DocumentosUSB; Pausa }
+        '4' { Abrir-Antivirus; Pausa }
+        '5' { Menu-Office }
+        '6' { Menu-Programas }
+        '7' { Limpiar-Temporales; Pausa }
+        '8' { Limpiar-DNS; Pausa }
+        '9' { Limpiar-PowerShell; Pausa }
+        '10' { Reiniciar-Equipo }
         '0' {
             # Al salir: limpia el historial de PowerShell y la pantalla (CLS).
             Clear-Host
@@ -546,6 +703,6 @@ do {
             Clear-Host
            
         }
-        default { Write-Host 'Opcion no valida, elige un numero del 0 al 9.' -ForegroundColor Yellow; Pausa }
+        default { Write-Host 'Opcion no valida, elige un numero del 0 al 10.' -ForegroundColor Yellow; Pausa }
     }
 } while ($opcion.Trim() -ne '0')
