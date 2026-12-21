@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 #  MAINTENANCE - Menu de mantenimiento de computadoras
 #  Proyecto: https://github.com/vmsolisr91/Maintenance
 #
@@ -299,7 +299,17 @@ function Limpiar-PowerShell {
     }
 
     try {
-        $rutaHistorial = (Get-PSReadLineOption).HistorySavePath
+        $rutaHistorial = $null
+        try {
+            Import-Module PSReadLine -ErrorAction SilentlyContinue
+            $rutaHistorial = (Get-PSReadLineOption).HistorySavePath
+        }
+        catch {}
+
+        if ([string]::IsNullOrWhiteSpace($rutaHistorial)) {
+            $rutaHistorial = Join-Path $env:APPDATA 'Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt'
+        }
+
         if ($rutaHistorial) {
             Write-Host "Archivo de historial: $rutaHistorial"
             if (Test-Path -LiteralPath $rutaHistorial) {
@@ -518,7 +528,7 @@ function Descargar-OfficeLTSC2024Oficial {
         -NombreZip 'Office_LTSC_Standard_2024-oficial.zip' `
         -CarpetaDestino 'OfficeLTSCStandard-Installer' `
         -Ejecutable 'setup.exe' `
-        -Argumentos '/configure configurationes.xml'
+        -Argumentos '/configure configuration.xml'
 }
 
 function Descargar-Office {
@@ -800,7 +810,8 @@ do {
             Write-Host 'Hasta luego.'
             Write-Host ''
             Write-Host ''
-            Limpiar-PowerShell #-SinConfirmar -NoAbrirCarpeta 
+            Limpiar-PowerShell -LimpiarDescargas
+            Pausa
             Clear-Host
            
         }
