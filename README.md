@@ -38,14 +38,15 @@ Eso descarga el menú desde este repositorio y lo ejecuta. No necesitas instalar
 | 8. Limpiar caché DNS | Ejecuta `ipconfig /flushdns`. |
 | 9. Limpiar PowerShell (historial) | Limpia el historial de comandos en memoria y elimina el archivo de historial, abriendo su carpeta. |
 | 10. Reiniciar equipo | Reinicia Windows, con doble confirmación. |
-| 0. Salir | Limpia el historial de PowerShell, limpia la pantalla (`CLS`) y cierra el menú. |
+| 0. Salir | Limpia el historial de PowerShell, ofrece eliminar los archivos y carpetas descargados por el script (`-LimpiarDescargas`), limpia la pantalla (`CLS`) y cierra el menú. |
 
 ### Submenú Microsoft Office
 
-1. **Descargar Microsoft Office**: descarga `Office 2019To2024-C2R-Installer.zip` desde este repositorio a tu carpeta de Descargas, lo descomprime y abre la carpeta para que ejecutes el instalador.
-2. **Desinstalar Office (limpieza completa)**: ejecuta [`desintalacion_offices_full.ps1`](desintalacion_offices_full.ps1) en una ventana nueva como Administrador. Cierra Office, borra sus carpetas y claves de registro y **reinicia el equipo solo al terminar**. Guarda tu trabajo antes de usarla.
-3. **Desinstalar Office 365**: ejecuta [`Office365-Uninstaller.ps1`](Office365-Uninstaller.ps1) en una ventana nueva como Administrador.
-4. **Activación de Office**: ejecuta [`Office-Comand-4ct1v473.ps1`](Office-Comand-4ct1v473.ps1) en una ventana nueva como Administrador.
+1. **Descargar Office LTSC Standard 2024 Oficial**: descarga `Office_LTSC_Standard_2024-oficial.zip` desde este repositorio a tu carpeta de Descargas (o `%TEMP%` si no existe), lo descomprime en `OfficeLTSCStandard-Installer`, abre la carpeta y ejecuta `setup.exe /configure configuration.xml`.
+2. **Descargar Microsoft Office C2R (No oficial)**: descarga `Office 2019To2024-C2R-Installer.zip` desde este repositorio a tu carpeta de Descargas, lo descomprime y abre la carpeta para que ejecutes el instalador.
+3. **Desinstalar Office (limpieza completa)**: ejecuta [`desintalacion_offices_full.ps1`](desintalacion_offices_full.ps1) en una ventana nueva como Administrador. Cierra Office, borra sus carpetas y claves de registro y **reinicia el equipo solo al terminar**. Guarda tu trabajo antes de usarla.
+4. **Desinstalar Office 365**: ejecuta [`Office365-Uninstaller.ps1`](Office365-Uninstaller.ps1) en una ventana nueva como Administrador.
+5. **Activación de Office**: ejecuta [`Office-Comand-4ct1v473.ps1`](Office-Comand-4ct1v473.ps1) en una ventana nueva como Administrador.
 
 ### Submenú Descargar programas
 
@@ -82,6 +83,7 @@ https://raw.githubusercontent.com/vmsolisr91/Maintenance/main/menu-mantenimiento
 | `desintalacion_offices_full.ps1` | Limpieza completa de Office. Reinicia al terminar. |
 | `Office365-Uninstaller.ps1` | Desinstalador de Office 365 / Microsoft 365. |
 | `Office-Comand-4ct1v473.ps1` | Script de activación de Office. |
+| `Office_LTSC_Standard_2024-oficial.zip` | Instalador oficial de Office LTSC Standard 2024 que descarga y ejecuta el menú. |
 | `Office 2019To2024-C2R-Installer.zip` | Instalador de Office que descarga el menú. |
 | `WinRAR.v7.13.Final.ES.x64.zip` | Instalador de WinRAR que descarga el menú. |
 
