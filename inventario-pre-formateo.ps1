@@ -16,7 +16,8 @@ $rutas = @(
     "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*"
 )
 $programas = Get-ItemProperty $rutas |
-    Where-Object { $_.DisplayName } |
+    Where-Object { $_.DisplayName -and
+        $_.Publisher -notmatch 'Microsoft Corporation|Windows' } |
     Select-Object @{n="Programa";e={$_.DisplayName}},
                   @{n="Version";e={$_.DisplayVersion}},
                   @{n="Editor";e={$_.Publisher}},
