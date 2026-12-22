@@ -221,6 +221,12 @@ function Inventario-Software {
     Ejecutar-ScriptRepo 'inventario-pre-formateo.ps1'
 }
 
+function Respaldar-WiFi {
+    Write-Host '--- Respaldar contrasenas Wi-Fi ---' -ForegroundColor Cyan
+    if (-not (Confirmar 'Se abrira la herramienta de respaldo y restauracion de redes Wi-Fi. Continuar?')) { return }
+    Ejecutar-ScriptRepo 'respaldo-wifi.ps1'
+}
+
 function Limpiar-Temporales {
     Write-Host '--- Limpiar archivos temporales y Prefetch ---' -ForegroundColor Cyan
     if (-not (Confirmar 'Se borraran los temporales del usuario, de Windows y el Prefetch. Continuar?')) { return }
@@ -561,6 +567,12 @@ function Ver-ActivacionOffice {
     Ejecutar-ScriptRepo 'Office-Comand-4ct1v473.ps1'
 }
 
+function Descargar-OfficeVersionesOficial {
+    Write-Host '--- Descargar versiones Microsoft Offices (Oficial) ---' -ForegroundColor Cyan
+    if (-not (Confirmar 'Se abrira el instalador oficial de versiones Microsoft Office. Continuar?')) { return }
+    Ejecutar-ScriptRepo 'Instalador-Office-v21-v24.ps1'
+}
+
 function Menu-Office {
     do {
         Clear-Host
@@ -568,21 +580,23 @@ function Menu-Office {
         Write-Host '   MAINTENANCE - Microsoft Office' -ForegroundColor Cyan
         Write-Host '==================================================' -ForegroundColor Cyan
         Write-Host ''
-        Write-Host '   1. Descargar Office LTSC Standard 2024 Oficial'
-        Write-Host '   2. Descargar Microsoft Office C2R(No oficial)'
-        Write-Host '   3. Desinstalar Office (limpieza completa, reinicia solo)'
-        Write-Host '   4. Desinstalar Office 365'
-        Write-Host '   5. Activacion de Office'
+        Write-Host '   1. Descargar Office LTSC Standard 2024 Oficial(Opcion rapida)'
+        Write-Host '   2. Descargar versiones Microsoft Offices (Oficial)'
+        Write-Host '   3. Descargar Microsoft Office C2R(No oficial)'
+        Write-Host '   4. Desinstalar Office (limpieza completa, reinicia solo)'
+        Write-Host '   5. Desinstalar Office 365'
+        Write-Host '   6. Activacion de Office'
         Write-Host '   0. Volver al menu principal'
         Write-Host ''
         $op = Read-Host 'Elige una opcion'
         Write-Host ''
         switch ($op.Trim()) {
             '1' { Descargar-OfficeLTSC2024Oficial; Pausa }
-            '2' { Descargar-Office; Pausa }
-            '3' { Desinstalar-Office; Pausa }
-            '4' { Desinstalar-Office365; Pausa }
-            '5' { Ver-ActivacionOffice; Pausa }
+            '2' { Descargar-OfficeVersionesOficial; Pausa }
+            '3' { Descargar-Office; Pausa }
+            '4' { Desinstalar-Office; Pausa }
+            '5' { Desinstalar-Office365; Pausa }
+            '6' { Ver-ActivacionOffice; Pausa }
             '0' { }
             default { Write-Host 'Opcion no valida.' -ForegroundColor Yellow; Pausa }
         }
@@ -673,12 +687,13 @@ function Instalar-SumatraPDF {
 
 function Instalar-Todos {
     Write-Host '--- Instalar todos (kit basico) ---' -ForegroundColor Cyan
-    Write-Host 'Se instalaran uno por uno: RustDesk, Google Chrome, Brave,'
-    Write-Host 'WinRAR, VLC y Sumatra PDF.'
+    Write-Host 'Se instalaran uno por uno: Office LTSC Standard 2024 Oficial,'
+    Write-Host 'RustDesk, Google Chrome, Brave, WinRAR, VLC y Sumatra PDF.'
     Write-Host 'Si winget no existe, primero se ofrece instalarlo.'
     if (-not (Confirmar 'Instalar todos ahora?')) { return }
 
     $programas = @(
+        @{ Nombre = 'Office LTSC Standard 2024 Oficial'; Funcion = 'Descargar-OfficeLTSC2024Oficial' }
         @{ Nombre = 'RustDesk'; Funcion = 'Instalar-RustDesk' }
         @{ Nombre = 'Google Chrome'; Funcion = 'Instalar-Chrome' }
         @{ Nombre = 'Brave Browser'; Funcion = 'Instalar-Brave' }
@@ -712,25 +727,27 @@ function Menu-Programas {
         Write-Host '   MAINTENANCE - Descargar programas' -ForegroundColor Cyan
         Write-Host '==================================================' -ForegroundColor Cyan
         Write-Host ''
-        Write-Host '   1. RustDesk'
-        Write-Host '   2. Google Chrome'
-        Write-Host '   3. Brave Browser'
-        Write-Host '   4. WinRAR'
-        Write-Host '   5. VLC Media Player'
-        Write-Host '   6. Sumatra PDF'
-        Write-Host '   7. Instalar todos'
+        Write-Host '   1. Descargar Office LTSC Standard 2024 Oficial(Opcion rapida)'
+        Write-Host '   2. RustDesk'
+        Write-Host '   3. Google Chrome'
+        Write-Host '   4. Brave Browser'
+        Write-Host '   5. WinRAR'
+        Write-Host '   6. VLC Media Player'
+        Write-Host '   7. Sumatra PDF'
+        Write-Host '   8. Instalar todos'
         Write-Host '   0. Volver al menu principal'
         Write-Host ''
         $op = Read-Host 'Elige una opcion'
         Write-Host ''
         switch ($op.Trim()) {
-            '1' { Instalar-RustDesk; Pausa }
-            '2' { Instalar-Chrome; Pausa }
-            '3' { Instalar-Brave; Pausa }
-            '4' { Instalar-WinRAR; Pausa }
-            '5' { Instalar-VLC; Pausa }
-            '6' { Instalar-SumatraPDF; Pausa }
-            '7' { Instalar-Todos; Pausa }
+            '1' { Descargar-OfficeLTSC2024Oficial; Pausa }
+            '2' { Instalar-RustDesk; Pausa }
+            '3' { Instalar-Chrome; Pausa }
+            '4' { Instalar-Brave; Pausa }
+            '5' { Instalar-WinRAR; Pausa }
+            '6' { Instalar-VLC; Pausa }
+            '7' { Instalar-SumatraPDF; Pausa }
+            '8' { Instalar-Todos; Pausa }
             '0' { }
             default { Write-Host 'Opcion no valida.' -ForegroundColor Yellow; Pausa }
         }
@@ -757,23 +774,24 @@ do {
     Write-Host ''
     Write-Host '=========== RESPALDO DE INFORMACIÓN =============' -ForegroundColor Magenta
     Write-Host '   3. Respaldo de documentos a USB'
+    Write-Host '   4. Respaldar contrasenas Wi-Fi'
     Write-Host ''
     Write-Host '================== ANTIVIRUS ====================' -ForegroundColor Magenta
-    Write-Host '   4. Deshabilitar antivirus'
+    Write-Host '   5. Deshabilitar antivirus'
     Write-Host ''
     Write-Host '============== MICROSOFT OFFICE =================' -ForegroundColor Magenta
-    Write-Host '   5. Microsoft Office'
+    Write-Host '   6. Microsoft Office'
     Write-Host ''
     Write-Host '================ PROGRAMAS ======================' -ForegroundColor Magenta
-    Write-Host '   6. Descargar programas'
+    Write-Host '   7. Descargar programas'
     Write-Host ''
     Write-Host '=============== LIMPIADORES =====================' -ForegroundColor Magenta
-    Write-Host '   7. Limpiar archivos temporales'
-    Write-Host '   8. Limpiar cache DNS'
-    Write-Host '   9. Limpiar PowerShell (historial)'
+    Write-Host '   8. Limpiar archivos temporales'
+    Write-Host '   9. Limpiar cache DNS'
+    Write-Host '   10. Limpiar PowerShell (historial)'
     Write-Host ''
     Write-Host '=================================================' -ForegroundColor Magenta
-    Write-Host '   10. Reiniciar equipo'
+    Write-Host '   11. Reiniciar equipo'
     Write-Host '   0. Salir'
     Write-Host ''
 
@@ -784,13 +802,14 @@ do {
         '1' { Mostrar-InfoSistema; Pausa }
         '2' { Inventario-Software; Pausa }
         '3' { Respaldo-DocumentosUSB; Pausa }
-        '4' { Abrir-Antivirus; Pausa }
-        '5' { Menu-Office }
-        '6' { Menu-Programas }
-        '7' { Limpiar-Temporales; Pausa }
-        '8' { Limpiar-DNS; Pausa }
-        '9' { Limpiar-PowerShell; Pausa }
-        '10' { Reiniciar-Equipo }
+        '4' { Respaldar-WiFi; Pausa }
+        '5' { Abrir-Antivirus; Pausa }
+        '6' { Menu-Office }
+        '7' { Menu-Programas }
+        '8' { Limpiar-Temporales; Pausa }
+        '9' { Limpiar-DNS; Pausa }
+        '10' { Limpiar-PowerShell; Pausa }
+        '11' { Reiniciar-Equipo }
         '0' {
             # Al salir: limpia el historial de PowerShell y la pantalla (CLS).
             Clear-Host
@@ -815,6 +834,6 @@ do {
             Clear-Host
            
         }
-        default { Write-Host 'Opcion no valida, elige un numero del 0 al 10.' -ForegroundColor Yellow; Pausa }
+        default { Write-Host 'Opcion no valida, elige un numero del 0 al 11.' -ForegroundColor Yellow; Pausa }
     }
 } while ($opcion.Trim() -ne '0')
