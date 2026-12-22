@@ -723,7 +723,7 @@ function Instalar-Todos {
 
 function Menu-Programas {
     do {
-        Clear-Host
+       # Clear-Host
         Write-Host '==================================================' -ForegroundColor Cyan
         Write-Host '   MAINTENANCE - Descargar programas' -ForegroundColor Cyan
         Write-Host '==================================================' -ForegroundColor Cyan
