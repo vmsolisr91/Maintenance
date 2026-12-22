@@ -1,4 +1,4 @@
-﻿# ============================================================
+# ============================================================
 #  MAINTENANCE - Menu de mantenimiento de computadoras
 #  Proyecto: https://github.com/vmsolisr91/Maintenance
 #
@@ -580,13 +580,14 @@ function Menu-Office {
         Write-Host '   MAINTENANCE - Microsoft Office' -ForegroundColor Cyan
         Write-Host '==================================================' -ForegroundColor Cyan
         Write-Host ''
-        Write-Host '   1. Descargar Office LTSC Standard 2024 Oficial(Opcion rapida)'
-        Write-Host '   2. Descargar versiones Microsoft Offices (Oficial)'
-        Write-Host '   3. Descargar Microsoft Office C2R(No oficial)'
-        Write-Host '   4. Desinstalar Office (limpieza completa, reinicia solo)'
-        Write-Host '   5. Desinstalar Office 365'
-        Write-Host '   6. Activacion de Office'
-        Write-Host '   0. Volver al menu principal'
+        Write-Host '  [ 1 ]. Descargar Office LTSC Standard 2024 Oficial(Opcion rapida)'
+        Write-Host '  [ 2 ]. Descargar versiones Microsoft Offices (Oficial)'
+        Write-Host '  [ 3 ]. Descargar Microsoft Office C2R(No oficial)'
+        Write-Host '  [ 4 ]. Desinstalar Office (limpieza completa, reinicia solo)'
+        Write-Host '  [ 5 ]. Desinstalar Office 365'
+        Write-Host '  [ 6 ]. Activacion de Office'
+        Write-Host ''
+        Write-Host '  [ 0 ]. Volver '
         Write-Host ''
         $op = Read-Host 'Elige una opcion'
         Write-Host ''
@@ -727,15 +728,17 @@ function Menu-Programas {
         Write-Host '   MAINTENANCE - Descargar programas' -ForegroundColor Cyan
         Write-Host '==================================================' -ForegroundColor Cyan
         Write-Host ''
-        Write-Host '   1. Descargar Office LTSC Standard 2024 Oficial(Opcion rapida)'
-        Write-Host '   2. RustDesk'
-        Write-Host '   3. Google Chrome'
-        Write-Host '   4. Brave Browser'
-        Write-Host '   5. WinRAR'
-        Write-Host '   6. VLC Media Player'
-        Write-Host '   7. Sumatra PDF'
-        Write-Host '   8. Instalar todos'
-        Write-Host '   0. Volver al menu principal'
+        Write-Host '  [ 1 ]. Descargar Office LTSC Standard 2024 Oficial(Opcion rapida)'
+        Write-Host '  [ 2 ]. RustDesk'
+        Write-Host '  [ 3 ]. Google Chrome'
+        Write-Host '  [ 4 ]. Brave Browser'
+        Write-Host '  [ 5 ]. WinRAR'
+        Write-Host '  [ 6 ]. VLC Media Player'
+        Write-Host '  [ 7 ]. Sumatra PDF'
+        Write-Host ''
+        Write-Host '  [ 8 ]. * Instalar todos *'
+        Write-Host ''
+        Write-Host '  [ 0 ]. Volver '
         Write-Host ''
         $op = Read-Host 'Elige una opcion'
         Write-Host ''
@@ -757,7 +760,7 @@ function Menu-Programas {
 # ----------------------- Menu principal ---------------------
 
 do {
-    Clear-Host
+    # Clear-Host
     Write-Host '==================================================' -ForegroundColor Cyan
     Write-Host '   MAINTENANCE - Mantenimiento de computadoras' -ForegroundColor Cyan
     Write-Host '==================================================' -ForegroundColor Cyan
@@ -769,30 +772,31 @@ do {
     }
     Write-Host ''
     Write-Host '================== SISTEMA =====================' -ForegroundColor Magenta
-    Write-Host '   1. Informacion del sistema'
-    Write-Host '   2. Inventario de software'
+    Write-Host '  [ 1 ]. Informacion del sistema'
+    Write-Host '  [ 2 ]. Inventario de software'
     Write-Host ''
     Write-Host '=========== RESPALDO DE INFORMACIÓN =============' -ForegroundColor Magenta
-    Write-Host '   3. Respaldo de documentos a USB'
-    Write-Host '   4. Respaldar contrasenas Wi-Fi'
+    Write-Host '  [ 3 ]. Respaldo de documentos a USB'
+    Write-Host '  [ 4 ]. Respaldar contrasenas Wi-Fi'
     Write-Host ''
     Write-Host '================== ANTIVIRUS ====================' -ForegroundColor Magenta
-    Write-Host '   5. Deshabilitar antivirus'
+    Write-Host '  [ 5 ]. Deshabilitar antivirus'
     Write-Host ''
     Write-Host '============== MICROSOFT OFFICE =================' -ForegroundColor Magenta
-    Write-Host '   6. Microsoft Office'
+    Write-Host '  [ 6 ]. Microsoft Office'
     Write-Host ''
     Write-Host '================ PROGRAMAS ======================' -ForegroundColor Magenta
-    Write-Host '   7. Descargar programas'
+    Write-Host '  [ 7 ]. Descargar programas'
     Write-Host ''
     Write-Host '=============== LIMPIADORES =====================' -ForegroundColor Magenta
-    Write-Host '   8. Limpiar archivos temporales'
-    Write-Host '   9. Limpiar cache DNS'
-    Write-Host '   10. Limpiar PowerShell (historial)'
+    Write-Host '  [  8 ] . Limpiar archivos temporales'
+    Write-Host '  [  9 ] . Limpiar cache DNS'
+    Write-Host '  [ 10 ] . Limpiar PowerShell (historial)'
     Write-Host ''
     Write-Host '=================================================' -ForegroundColor Magenta
-    Write-Host '   11. Reiniciar equipo'
-    Write-Host '   0. Salir'
+    Write-Host '  [ 11 ]. Reiniciar equipo'
+    Write-Host ''
+    Write-Host '  [  0 ]. Salir'
     Write-Host ''
 
     $opcion = Read-Host 'Elige una opcion'

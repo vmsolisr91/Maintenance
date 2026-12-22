@@ -88,7 +88,9 @@ $setup = $null
 $folder = $null
 do {
     Clear-Host
-    Write-Host 'SOLUTECSTORE | INSTALADOR MICROSOFT OFFICE' -ForegroundColor Yellow
+    Write-Host '==================================================' -ForegroundColor Cyan
+    Write-Host '   MAINTENANCE - INSTALADOR MICROSOFT OFFICE' -ForegroundColor Cyan
+    Write-Host '==================================================' -ForegroundColor Cyan
     foreach ($key in $products.Keys) { Write-Host "[$key] $($products[$key].Name)" }
     Write-Host '[0] Salir'
     $pick = Read-Choice 'Producto' (@($products.Keys) + '0')
