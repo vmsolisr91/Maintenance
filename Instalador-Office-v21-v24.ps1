@@ -93,14 +93,18 @@ do {
     Write-Host '==================================================' -ForegroundColor Cyan
     foreach ($key in $products.Keys) { Write-Host "[$key] $($products[$key].Name)" }
     Write-Host ''
-    Write-Host '  [ 0 ]. Salir'
+    Write-Host '[ 0 ]. Salir'
     Write-Host ''
     $pick = Read-Choice 'Elige una opcion: ' (@($products.Keys) + '0')
     if ($pick -eq '0') { break }
     $product = $products[$pick].Clone()
     if ($pick -eq '9') {
-        Write-Host '[1] Enterprise E3/E5  [2] Business Standard/Premium  [3] Personal/Familia  [0] Volver'
-        $plan = Read-Choice 'Plan de Microsoft 365' @('0', '1', '2', '3')
+        Write-Host ''
+        Write-Host '[1] Enterprise E3/E5'
+        Write-Host '[2] Business Standard/Premium'
+        Write-Host '[3] Personal/Familia'
+        Write-Host '[0] Volver'
+        $plan = Read-Choice 'Plan de Microsoft 365: ' @('0', '1', '2', '3')
         if ($plan -eq '0') { continue }
         switch ($plan) {
             '2' { $product.ID = 'O365BusinessRetail' }

@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 #  MAINTENANCE - Menu de mantenimiento de computadoras
 #  Proyecto: https://github.com/vmsolisr91/Maintenance
 #
@@ -686,11 +686,25 @@ function Instalar-SumatraPDF {
     winget install --id SumatraPDF.SumatraPDF --exact --silent --accept-source-agreements --accept-package-agreements
 }
 
+function Instalar-Filee {
+    Write-Host '--- Instalar Filee ---' -ForegroundColor Cyan
+    if (-not (Asegurar-Winget)) { return }
+    winget install --id KnifeLemon.Filee --exact --silent --accept-source-agreements --accept-package-agreements
+}
+
 function Instalar-Todos {
     Write-Host '--- Instalar todos (kit basico) ---' -ForegroundColor Cyan
-    Write-Host 'Se instalaran uno por uno: Office LTSC Standard 2024 Oficial,'
-    Write-Host 'RustDesk, Google Chrome, Brave, WinRAR, VLC y Sumatra PDF.'
+    Write-Host 'Se instalaran uno por uno:'
+    Write-Host ' - Office LTSC Standard 2024 Oficial'
+    Write-Host ' - RustDesk'
+    Write-Host ' - Google Chrome'
+    Write-Host ' - Brave'
+    Write-Host ' - WinRAR'
+    Write-Host ' - VLC'
+    Write-Host ' - Sumatra PDF'
+    Write-Host ' - Filee'
     Write-Host 'Si winget no existe, primero se ofrece instalarlo.'
+    Write-Host ''
     if (-not (Confirmar 'Instalar todos ahora?')) { return }
 
     $programas = @(
@@ -701,6 +715,7 @@ function Instalar-Todos {
         @{ Nombre = 'WinRAR'; Funcion = 'Instalar-WinRAR' }
         @{ Nombre = 'VLC Media Player'; Funcion = 'Instalar-VLC' }
         @{ Nombre = 'Sumatra PDF'; Funcion = 'Instalar-SumatraPDF' }
+        @{ Nombre = 'Filee'; Funcion = 'Instalar-Filee' }
     )
 
     $i = 0
@@ -723,7 +738,7 @@ function Instalar-Todos {
 
 function Menu-Programas {
     do {
-        # Clear-Host
+        Clear-Host
         Write-Host '==================================================' -ForegroundColor Cyan
         Write-Host '   MAINTENANCE - Descargar programas' -ForegroundColor Cyan
         Write-Host '==================================================' -ForegroundColor Cyan
@@ -735,8 +750,9 @@ function Menu-Programas {
         Write-Host '  [ 5 ]. WinRAR'
         Write-Host '  [ 6 ]. VLC Media Player'
         Write-Host '  [ 7 ]. Sumatra PDF'
+        Write-Host '  [ 8 ]. Filee ( Conversor de archivos Offline)'
         Write-Host ''
-        Write-Host '  [ 8 ]. * Instalar todos *'
+        Write-Host '  [ 9 ]. * Instalar todos *'
         Write-Host ''
         Write-Host '  [ 0 ]. Volver '
         Write-Host ''
@@ -750,7 +766,8 @@ function Menu-Programas {
             '5' { Instalar-WinRAR; Pausa }
             '6' { Instalar-VLC; Pausa }
             '7' { Instalar-SumatraPDF; Pausa }
-            '8' { Instalar-Todos; Pausa }
+            '8' { Instalar-Filee; Pausa }
+            '9' { Instalar-Todos; Pausa }
             '0' { }
             default { Write-Host 'Opcion no valida.' -ForegroundColor Yellow; Pausa }
         }
@@ -794,9 +811,9 @@ do {
     Write-Host '  [ 10 ] . Limpiar PowerShell (historial)'
     Write-Host ''
     Write-Host '=================================================' -ForegroundColor Magenta
-    Write-Host '  [ 11 ]. Reiniciar equipo'
+    Write-Host '                        [ 11 ]. Reiniciar equipo'
     Write-Host ''
-    Write-Host '  [  0 ]. Salir'
+    Write-Host '                        [  0 ]. Salir'
     Write-Host ''
 
     $opcion = Read-Host 'Elige una opcion: '
