@@ -92,8 +92,10 @@ do {
     Write-Host '   MAINTENANCE - INSTALADOR MICROSOFT OFFICE' -ForegroundColor Cyan
     Write-Host '==================================================' -ForegroundColor Cyan
     foreach ($key in $products.Keys) { Write-Host "[$key] $($products[$key].Name)" }
-    Write-Host '[0] Salir'
-    $pick = Read-Choice 'Producto' (@($products.Keys) + '0')
+    Write-Host ''
+    Write-Host '  [ 0 ]. Salir'
+    Write-Host ''
+    $pick = Read-Choice 'Elige una opcion: ' (@($products.Keys) + '0')
     if ($pick -eq '0') { break }
     $product = $products[$pick].Clone()
     if ($pick -eq '9') {

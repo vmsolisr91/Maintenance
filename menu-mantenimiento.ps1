@@ -723,7 +723,7 @@ function Instalar-Todos {
 
 function Menu-Programas {
     do {
-       # Clear-Host
+        # Clear-Host
         Write-Host '==================================================' -ForegroundColor Cyan
         Write-Host '   MAINTENANCE - Descargar programas' -ForegroundColor Cyan
         Write-Host '==================================================' -ForegroundColor Cyan
@@ -760,7 +760,7 @@ function Menu-Programas {
 # ----------------------- Menu principal ---------------------
 
 do {
-    # Clear-Host
+    Clear-Host
     Write-Host '==================================================' -ForegroundColor Cyan
     Write-Host '   MAINTENANCE - Mantenimiento de computadoras' -ForegroundColor Cyan
     Write-Host '==================================================' -ForegroundColor Cyan
@@ -799,7 +799,7 @@ do {
     Write-Host '  [  0 ]. Salir'
     Write-Host ''
 
-    $opcion = Read-Host 'Elige una opcion'
+    $opcion = Read-Host 'Elige una opcion: '
     Write-Host ''
 
     switch ($opcion.Trim()) {
