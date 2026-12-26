@@ -2,7 +2,7 @@
 
 Sistema de mantenimiento de computadoras en línea.
 
-Menú en PowerShell para tareas comunes de mantenimiento en Windows: ver información del equipo, generar un inventario de software, analizar el estado del disco duro, respaldar documentos (USB o GUI) y contraseñas Wi-Fi, deshabilitar temporalmente el antivirus, Intalar Microsoft Office, descargar programas, limpiar temporales y caché DNS, limpiar el historial de PowerShell y reiniciar el equipo, todo desde una sola ventana.
+Menú en PowerShell para tareas comunes de mantenimiento en Windows: ver información del equipo, generar un inventario de software, analizar el estado del disco duro, respaldar documentos (USB o GUI), contraseñas Wi-Fi y pre-formateo completo, deshabilitar temporalmente el antivirus, instalar Microsoft Office, descargar programas, limpiar temporales, restablecer red/caché DNS, limpiar el historial de PowerShell y reiniciar el equipo, todo desde una sola ventana.
 
 ## Uso rápido
 
@@ -29,13 +29,14 @@ irm https://raw.githubusercontent.com/vmsolisr91/Maintenance/main/menu-mantenimi
 | 3. Analizar estado del disco duro | Descarga y descomprime CrystalDiskInfo. |
 | 4. Respaldo de documentos | Abre el submenú de respaldo de documentos (a USB con `robocopy` o mediante GUI con TeraCopy). |
 | 5. Respaldar contraseñas Wi-Fi | Ejecuta y genera un respaldar y restaurar redes Wi-Fi. |
-| 6. Deshabilitar antivirus | Ejecuta un script en una ventana nueva como Administrador para deshabilitar temporalmente la protección en tiempo real de Microsoft Defender y la protección basada en reputación (SmartScreen); al presionar Enter restaura los valores originales. |
-| 7. Microsoft Office | Abre el submenú de Office. |
-| 8. Descargar programas | Abre el submenú de programas. |
-| 9. Limpiar archivos temporales | Borra temporales del usuario y de Windows, y los archivos `.pf` de Prefetch (requiere Administrador). Los archivos en uso se omiten. |
-| 10. Limpiar caché DNS | Ejecuta `ipconfig /flushdns`. |
-| 11. Limpiar PowerShell (historial) | Limpia el historial de comandos en memoria y elimina el archivo de historial. |
-| 12. Reiniciar equipo | Reinicia Windows, con doble confirmación. |
+| 6. Respaldo completo (Info + Software + Wi-Fi) |
+| 7. Deshabilitar antivirus | Ejecuta un script en una ventana nueva como Administrador para deshabilitar temporalmente la protección en tiempo real de Microsoft Defender y la protección basada en reputación (SmartScreen); al presionar Enter restaura los valores originales. |
+| 8. Microsoft Office | Abre el submenú de Office. |
+| 9. Descargar programas | Abre el submenú de programas. |
+| 10. Limpiar archivos temporales | Borra temporales del usuario y de Windows, y los archivos `.pf` de Prefetch (requiere Administrador). Los archivos en uso se omiten. |
+| 11. Limpiar caché DNS y restablecer red |
+| 12. Limpiar PowerShell (historial) | Limpia el historial de comandos en memoria y elimina el archivo de historial. |
+| 13. Reiniciar equipo | Reinicia Windows, con doble confirmación. |
 | 0. Salir | Limpia el historial de PowerShell, ofrece eliminar los archivos y carpetas descargados y cierra el menú. |
 
 ### Submenú Respaldo de documentos
