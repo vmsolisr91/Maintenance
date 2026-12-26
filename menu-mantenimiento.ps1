@@ -187,7 +187,7 @@ function Descargar-ZipRepo {
 # ------------------- Opciones principales -------------------
 
 function Mostrar-InfoSistema {
-    Write-Host 'Obteniendo informacion del sistema ' -ForegroundColor Cyan
+    Write-Host 'Obteniendo informacion del sistema .... ' -ForegroundColor Cyan
     
     try {
         $os = Get-CimInstance Win32_OperatingSystem
