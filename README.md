@@ -62,6 +62,7 @@ irm https://raw.githubusercontent.com/vmsolisr91/Maintenance/main/menu-mantenimi
 7. **Sumatra PDF**
 8. **Filee (Conversor de archivos Offline)**
 9. **Instalar todos** (instalar todos los programas de la lista )
+10. **Buscar e instalar cualquier programa (WinGet)** (busca paquetes con `winget search` e instala los seleccionados)
 
 ## Archivos del repositorio
 

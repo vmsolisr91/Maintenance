@@ -819,6 +819,178 @@ function Instalar-Todos {
     Write-Host 'Proceso terminado. Revisa arriba si algun programa marco error.' -ForegroundColor Green
 }
 
+function Get-WingetPackages {
+    param([string[]]$Arguments)
+
+    $prevEncoding = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+        $RawLines = & winget @Arguments 2>$null
+    }
+    finally {
+        [Console]::OutputEncoding = $prevEncoding
+    }
+
+    if ($LASTEXITCODE -ne 0 -or -not $RawLines) { return @() }
+
+    $Lines = @($RawLines | ForEach-Object {
+        $text = "$_".Split("`r")[-1]
+        if (-not [string]::IsNullOrWhiteSpace($text)) { $text }
+    })
+
+    $SepIndex = -1
+    for ($i = 1; $i -lt $Lines.Count; $i++) {
+        if ($Lines[$i] -match '^-{10,}') { $SepIndex = $i; break }
+    }
+    if ($SepIndex -lt 1) { return @() }
+
+    $Header = $Lines[$SepIndex - 1]
+    $IdStart = $Header.IndexOf('Id')
+    if ($IdStart -lt 0) { return @() }
+
+    $VerMatch = [regex]::Match($Header.Substring($IdStart), '\s+(Version|Versi[oó]n)\b')
+    $VerStart = if ($VerMatch.Success) {
+        $IdStart + $VerMatch.Index + ($VerMatch.Value.Length - $VerMatch.Groups[1].Value.Length)
+    } else { -1 }
+
+    $NextColStart = -1
+    if ($VerStart -ge 0) {
+        $AfterVer = $Header.Substring($VerStart)
+        $NextMatch = [regex]::Match($AfterVer, '^(?:Version|Versi[oó]n)\s+\S')
+        if ($NextMatch.Success) { $NextColStart = $VerStart + $NextMatch.Length - 1 }
+    }
+
+    $Packages = @{}
+    for ($i = $SepIndex + 1; $i -lt $Lines.Count; $i++) {
+        $Line = $Lines[$i]
+        if ($Line.Length -le $IdStart) { continue }
+
+        $Name = $Line.Substring(0, $IdStart).Trim()
+        if ($VerStart -gt $IdStart -and $Line.Length -gt $VerStart) {
+            $Id = $Line.Substring($IdStart, $VerStart - $IdStart).Trim()
+            if ($NextColStart -gt $VerStart -and $Line.Length -gt $NextColStart) {
+                $Version = $Line.Substring($VerStart, $NextColStart - $VerStart).Trim()
+            }
+            else {
+                $Version = $Line.Substring($VerStart).Trim()
+            }
+        }
+        else {
+            $Rest = $Line.Substring($IdStart).Trim() -split '\s{2,}'
+            $Id = if ($Rest.Count -ge 1) { $Rest[0].Trim() } else { '' }
+            $Version = if ($Rest.Count -ge 2) { $Rest[1].Trim() } else { '' }
+        }
+
+        if ([string]::IsNullOrWhiteSpace($Name) -or [string]::IsNullOrWhiteSpace($Id)) { continue }
+
+        $Key = $Id.ToLowerInvariant()
+        if (-not $Packages.ContainsKey($Key)) {
+            $Packages[$Key] = [PSCustomObject]@{
+                Name    = $Name
+                Id      = $Id
+                Version = $Version
+            }
+        }
+    }
+
+    return @($Packages.Values | Sort-Object Name)
+}
+
+function Show-WingetPackages {
+    param($Packages)
+
+    Clear-Host
+    Write-Host '==================================================' -ForegroundColor Cyan
+    Write-Host '                RESULTADOS WINGET' -ForegroundColor Cyan
+    Write-Host '==================================================' -ForegroundColor Cyan
+
+    for ($i = 0; $i -lt $Packages.Count; $i++) {
+        Write-Host ''
+        Write-Host "[$($i + 1)] $($Packages[$i].Name)" -ForegroundColor Green
+        Write-Host "    ID: $($Packages[$i].Id)" -ForegroundColor Gray
+        Write-Host "    Version: $($Packages[$i].Version)" -ForegroundColor Gray
+    }
+
+    Write-Host ''
+    Write-Host '==================================================' -ForegroundColor Cyan
+}
+
+function Install-WingetSelection {
+    param($Packages)
+
+    Clear-Host
+    Write-Host 'PAQUETES SELECCIONADOS' -ForegroundColor Cyan
+    foreach ($Package in $Packages) {
+        Write-Host "$($Package.Name) [$($Package.Id)]" -ForegroundColor Green
+    }
+
+    Write-Host ''
+    if (-not (Confirmar 'Deseas continuar?')) {
+        Write-Host 'Operacion cancelada.' -ForegroundColor Yellow
+        return
+    }
+
+    $UseSilent = Confirmar 'Instalacion silenciosa?'
+
+    foreach ($Package in $Packages) {
+        Write-Host "`nInstalando $($Package.Name)..." -ForegroundColor Cyan
+        $Arguments = @(
+            'install',
+            '--id', $Package.Id,
+            '--exact',
+            '--accept-package-agreements',
+            '--accept-source-agreements'
+        )
+        if ($UseSilent) { $Arguments += '--silent' }
+
+        & winget @Arguments
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host 'Instalacion completada.' -ForegroundColor Green
+        }
+        else {
+            Write-Host "Error al instalar $($Package.Name). Codigo: $LASTEXITCODE" -ForegroundColor Red
+        }
+    }
+}
+
+function Search-Applications {
+    Write-Host '--- Buscar e instalar con WinGet ---' -ForegroundColor Cyan
+    if (-not (Asegurar-Winget)) { return }
+
+    $Query = Read-Host 'Nombre del software a buscar'
+    if ([string]::IsNullOrWhiteSpace($Query)) { return }
+
+    Write-Host 'Consultando repositorios...' -ForegroundColor Yellow
+    $Packages = @(Get-WingetPackages -Arguments @(
+        'search',
+        $Query,
+        '--accept-source-agreements'
+    ))
+
+    if ($Packages.Count -eq 0) {
+        Write-Host "No se encontraron paquetes para '$Query'." -ForegroundColor Yellow
+        return
+    }
+
+    Show-WingetPackages $Packages
+    Write-Host '[0] Cancelar'
+    $Selection = Read-Host "`nSelecciona los paquetes (Ejemplo: 1,2,3)"
+    if ($Selection.Trim() -eq '0' -or [string]::IsNullOrWhiteSpace($Selection)) { return }
+
+    $Indexes = @($Selection -split ',' | ForEach-Object { $_.Trim() })
+    $SelectedPackages = @()
+    foreach ($Index in $Indexes) {
+        if ($Index -notmatch '^\d+$' -or [int]$Index -lt 1 -or [int]$Index -gt $Packages.Count) {
+            Write-Host 'Seleccion no valida.' -ForegroundColor Red
+            return
+        }
+        $SelectedPackages += $Packages[[int]$Index - 1]
+    }
+
+    $SelectedPackages = @($SelectedPackages | Sort-Object Id -Unique)
+    Install-WingetSelection $SelectedPackages
+}
+
 function Menu-Programas {
     do {
         Clear-Host
@@ -826,18 +998,23 @@ function Menu-Programas {
         Write-Host '   MAINTENANCE - Descargar programas' -ForegroundColor Cyan
         Write-Host '==================================================' -ForegroundColor Cyan
         Write-Host ''
-        Write-Host '  [ 1 ]. Descargar Office LTSC Standard 2024 Oficial(Opcion rapida)'
-        Write-Host '  [ 2 ]. RustDesk'
-        Write-Host '  [ 3 ]. Google Chrome'
-        Write-Host '  [ 4 ]. Brave Browser'
-        Write-Host '  [ 5 ]. WinRAR'
-        Write-Host '  [ 6 ]. VLC Media Player'
-        Write-Host '  [ 7 ]. Sumatra PDF'
-        Write-Host '  [ 8 ]. Filee ( Conversor de archivos Offline)'
+        Write-Host '  [  1 ]. Descargar Office LTSC Standard 2024 Oficial(Opcion rapida)'
+        Write-Host '  [  2 ]. RustDesk'
+        Write-Host '  [  3 ]. Google Chrome'
+        Write-Host '  [  4 ]. Brave Browser'
+        Write-Host '  [  5 ]. WinRAR'
+        Write-Host '  [  6 ]. VLC Media Player'
+        Write-Host '  [  7 ]. Sumatra PDF'
+        Write-Host '  [  8 ]. Filee ( Conversor de archivos Offline)'
         Write-Host ''
-        Write-Host '  [ 9 ]. * Instalar todos *'
+        Write-Host '  [  9 ].    * Instalar todos *'
+        Write-Host '_________________________________________________'
         Write-Host ''
-        Write-Host '  [ 0 ]. Volver '
+        Write-Host '  [ 10 ]. Buscar e instalar cualquier programa (WinGet)'
+        Write-Host ''
+        Write-Host '_________________________________________________'
+        Write-Host ''
+        Write-Host '  [  0 ]. Volver '
         Write-Host ''
         $op = Read-Host 'Elige una opcion'
         Write-Host ''
@@ -851,6 +1028,7 @@ function Menu-Programas {
             '7' { Instalar-SumatraPDF; Pausa }
             '8' { Instalar-Filee; Pausa }
             '9' { Instalar-Todos; Pausa }
+            '10' { Search-Applications; Pausa }
             '0' { }
             default { Write-Host 'Opcion no valida.' -ForegroundColor Yellow; Pausa }
         }
