@@ -1,4 +1,4 @@
-﻿# ============================================================
+# ============================================================
 #  MAINTENANCE - Menu de mantenimiento de computadoras
 #  Proyecto: https://github.com/vmsolisr91/Maintenance
 #
@@ -353,7 +353,11 @@ function Limpiar-PowerShell {
             'Office 2019To2024-C2R-Installer.zip',
             'Office-Installer',
             'WinRAR.v7.13.Final.ES.x64.zip',
-            'WinRAR.v7'
+            'WinRAR.v7',
+            'CrystalDiskInfo.zip',
+            'CrystalDiskInfo',
+            'teracopy.zip',
+            'TeraCopy'
         )
 
         $eliminados = 0
@@ -408,6 +412,17 @@ function Reiniciar-Equipo {
     if (-not (Confirmar 'Seguro que quieres reiniciar ahora?')) { return }
     if (-not (Confirmar 'Ultima confirmacion: reiniciar?')) { return }
     Restart-Computer -Force
+}
+
+function Analizar-DiscoDuro {
+    $ejecutable = if ([System.Environment]::Is64BitOperatingSystem) { 'DiskInfo64.exe' } else { 'DiskInfo32.exe' }
+    Descargar-ZipRepo `
+        -Titulo 'Analizar estado del disco duro usando CrystalDiskInfo' `
+        -ArchivoUrl 'CrystalDiskInfo.zip' `
+        -NombreZip 'CrystalDiskInfo.zip' `
+        -CarpetaDestino 'CrystalDiskInfo' `
+        -TamanoAprox '8 MB' `
+        -Ejecutable $ejecutable
 }
 
 function Respaldo-DocumentosUSB {
@@ -523,6 +538,41 @@ function Respaldo-DocumentosUSB {
     if (Confirmar 'Abrir la carpeta del respaldo?') {
         Start-Process explorer.exe $carpetaDestino
     }
+}
+
+function Respaldo-DocumentosGUI {
+    Write-Host '--- Respaldo de documentos de modo gráfico ---' -ForegroundColor Cyan
+    Write-Host '' 
+    Descargar-ZipRepo `
+        -Titulo 'Respaldo de documentos (GUI) - TeraCopy' `
+        -ArchivoUrl 'teracopy.zip' `
+        -NombreZip 'teracopy.zip' `
+        -CarpetaDestino 'TeraCopy' `
+        -TamanoAprox '11 MB'
+}
+
+function Menu-RespaldoDocumentos {
+    do {
+        Clear-Host
+        Write-Host '==================================================' -ForegroundColor Cyan
+        Write-Host '   MAINTENANCE - Respaldo de documentos' -ForegroundColor Cyan
+        Write-Host '==================================================' -ForegroundColor Cyan
+        Write-Host ''
+        Write-Host ' Se respalda los datos usando Teracopy por consola o por GUI'
+        Write-Host '  [ 1 ]. Respaldo de documentos a USB'
+        Write-Host '  [ 2 ]. Respaldo de documentos (GUI)'
+        Write-Host ''
+        Write-Host '  [ 0 ]. Volver'
+        Write-Host ''
+        $op = Read-Host 'Elige una opcion: '
+        Write-Host ''
+        switch ($op.Trim()) {
+            '1' { Respaldo-DocumentosUSB; Pausa }
+            '2' { Respaldo-DocumentosGUI; Pausa }
+            '0' { }
+            default { Write-Host 'Opcion no valida.' -ForegroundColor Yellow; Pausa }
+        }
+    } while ($op.Trim() -ne '0')
 }
 
 # ---------------------- Submenu Office ----------------------
@@ -791,27 +841,28 @@ do {
     Write-Host '================== SISTEMA =====================' -ForegroundColor Magenta
     Write-Host '  [ 1 ]. Informacion del sistema'
     Write-Host '  [ 2 ]. Inventario de software'
+    Write-Host '  [ 3 ]. Analizar estado del disco duro'
     Write-Host ''
     Write-Host '=========== RESPALDO DE INFORMACIÓN =============' -ForegroundColor Magenta
-    Write-Host '  [ 3 ]. Respaldo de documentos a USB'
-    Write-Host '  [ 4 ]. Respaldar contrasenas Wi-Fi'
+    Write-Host '  [ 4 ]. Respaldo de documentos'
+    Write-Host '  [ 5 ]. Respaldar contrasenas Wi-Fi'
     Write-Host ''
     Write-Host '================== ANTIVIRUS ====================' -ForegroundColor Magenta
-    Write-Host '  [ 5 ]. Deshabilitar antivirus'
+    Write-Host '  [ 6 ]. Deshabilitar antivirus'
     Write-Host ''
     Write-Host '============== MICROSOFT OFFICE =================' -ForegroundColor Magenta
-    Write-Host '  [ 6 ]. Microsoft Office'
+    Write-Host '  [ 7 ]. Microsoft Office'
     Write-Host ''
     Write-Host '================ PROGRAMAS ======================' -ForegroundColor Magenta
-    Write-Host '  [ 7 ]. Descargar programas'
+    Write-Host '  [ 8 ]. Descargar programas'
     Write-Host ''
     Write-Host '=============== LIMPIADORES =====================' -ForegroundColor Magenta
-    Write-Host '  [  8 ] . Limpiar archivos temporales'
-    Write-Host '  [  9 ] . Limpiar cache DNS'
-    Write-Host '  [ 10 ] . Limpiar PowerShell (historial)'
+    Write-Host '  [  9 ] . Limpiar archivos temporales'
+    Write-Host '  [ 10 ] . Limpiar cache DNS'
+    Write-Host '  [ 11 ] . Limpiar PowerShell (historial)'
     Write-Host ''
     Write-Host '=================================================' -ForegroundColor Magenta
-    Write-Host '                        [ 11 ]. Reiniciar equipo'
+    Write-Host '                        [ 12 ]. Reiniciar equipo'
     Write-Host ''
     Write-Host '                        [  0 ]. Salir'
     Write-Host ''
@@ -822,15 +873,16 @@ do {
     switch ($opcion.Trim()) {
         '1' { Mostrar-InfoSistema; Pausa }
         '2' { Inventario-Software; Pausa }
-        '3' { Respaldo-DocumentosUSB; Pausa }
-        '4' { Respaldar-WiFi; Pausa }
-        '5' { Abrir-Antivirus; Pausa }
-        '6' { Menu-Office }
-        '7' { Menu-Programas }
-        '8' { Limpiar-Temporales; Pausa }
-        '9' { Limpiar-DNS; Pausa }
-        '10' { Limpiar-PowerShell; Pausa }
-        '11' { Reiniciar-Equipo }
+        '3' { Analizar-DiscoDuro; Pausa }
+        '4' { Menu-RespaldoDocumentos }
+        '5' { Respaldar-WiFi; Pausa }
+        '6' { Abrir-Antivirus; Pausa }
+        '7' { Menu-Office }
+        '8' { Menu-Programas }
+        '9' { Limpiar-Temporales; Pausa }
+        '10' { Limpiar-DNS; Pausa }
+        '11' { Limpiar-PowerShell; Pausa }
+        '12' { Reiniciar-Equipo }
         '0' {
             # Al salir: limpia el historial de PowerShell y la pantalla (CLS).
             Clear-Host
@@ -855,6 +907,6 @@ do {
             Clear-Host
            
         }
-        default { Write-Host 'Opcion no valida, elige un numero del 0 al 11.' -ForegroundColor Yellow; Pausa }
+        default { Write-Host 'Opcion no valida, elige un numero del 0 al 12.' -ForegroundColor Yellow; Pausa }
     }
 } while ($opcion.Trim() -ne '0')
