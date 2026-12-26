@@ -187,25 +187,58 @@ function Descargar-ZipRepo {
 # ------------------- Opciones principales -------------------
 
 function Mostrar-InfoSistema {
-    Write-Host '--- Informacion del sistema ---' -ForegroundColor Cyan
+    Write-Host 'Obteniendo informacion del sistema ' -ForegroundColor Cyan
+    
     try {
         $os = Get-CimInstance Win32_OperatingSystem
         $cs = Get-CimInstance Win32_ComputerSystem
         $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
-        Write-Host "Equipo:        $env:COMPUTERNAME"
-        Write-Host "Usuario:       $env:USERNAME"
-        Write-Host "Sistema:       $($os.Caption) $($os.OSArchitecture)" -ForegroundColor Green 
-        Write-Host "Arquitectura:  $($os.OSArchitecture)" -ForegroundColor Green 
-        Write-Host "Version:       $($os.Version)  Build $($os.BuildNumber)"
-        Write-Host "Fabricante:    $($cs.Manufacturer) $($cs.Model)"
-        Write-Host "Procesador:    $($cpu.Name)"
-        Write-Host ("RAM total:     {0:N1} GB" -f ($cs.TotalPhysicalMemory / 1GB))
-        Write-Host ("RAM libre:     {0:N1} GB" -f ($os.FreePhysicalMemory / 1MB))
-        Write-Host "Ultimo inicio: $($os.LastBootUpTime)"
-        if (Test-Admin) { Write-Host 'Administrador: Si' } else { Write-Host 'Administrador: No' }
+        $serial = (Get-CimInstance -ClassName Win32_BIOS).SerialNumber    
+
+        $esAdmin = if (Test-Admin) { 'Si' } else { 'No' }
+
+        $lineas = @(
+            '--- Informacion del sistema ---'
+            "Equipo:        $env:COMPUTERNAME"
+            "Usuario:       $env:USERNAME"
+            "Sistema:       $($os.Caption) $($os.OSArchitecture)"
+            "Arquitectura:  $($os.OSArchitecture)"
+            "Version:       $($os.Version)  Build $($os.BuildNumber)"
+            "Fabricante:    $($cs.Manufacturer) $($cs.Model) "
+            "N. de Serie:   $serial"     
+            "Procesador:    $($cpu.Name)"
+            ("RAM total:     {0:N1} GB" -f ($cs.TotalPhysicalMemory / 1GB))
+            ("RAM libre:     {0:N1} GB" -f ($os.FreePhysicalMemory / 1MB))
+            "Ultimo inicio: $($os.LastBootUpTime)"
+            "Administrador: $esAdmin"
+        )
+
+        Clear-Host
+        Write-Host $lineas[0] -ForegroundColor Cyan
+        for ($i = 1; $i -lt $lineas.Count; $i++) {
+            if ($i -in 3, 4) {
+                Write-Host $lineas[$i] -ForegroundColor Green
+            }
+            else {
+                Write-Host $lineas[$i]
+            }
+        }
+
+        Write-Host ''
+        $resp = Read-Host 'Presiona Enter para continuar (o escribe 99 para guardar reporte en el Escritorio)'
+        if ($resp.Trim() -eq '99') {
+            $escritorio = [Environment]::GetFolderPath('Desktop')
+            $fecha = Get-Date -Format 'yyyy-MM-dd_HHmm'
+            $rutaReporte = Join-Path $escritorio "InfoSistema-$env:COMPUTERNAME-$fecha.txt"
+            $lineas | Out-File -LiteralPath $rutaReporte -Encoding UTF8 -Force
+            Write-Host "Reporte guardado en: $rutaReporte" -ForegroundColor Green
+            Start-Process explorer.exe -ArgumentList "`"$rutaReporte`""
+            Pausa
+        }
     }
     catch {
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+        Pausa
     }
 }
 
@@ -871,7 +904,7 @@ do {
     Write-Host ''
 
     switch ($opcion.Trim()) {
-        '1' { Mostrar-InfoSistema; Pausa }
+        '1' { Mostrar-InfoSistema }
         '2' { Inventario-Software; Pausa }
         '3' { Analizar-DiscoDuro; Pausa }
         '4' { Menu-RespaldoDocumentos }
