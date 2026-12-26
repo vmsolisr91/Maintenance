@@ -187,6 +187,7 @@ function Descargar-ZipRepo {
 # ------------------- Opciones principales -------------------
 
 function Mostrar-InfoSistema {
+    Clear-Host
     Write-Host 'Obteniendo informacion del sistema .... ' -ForegroundColor Cyan
     
     try {
@@ -243,24 +244,154 @@ function Mostrar-InfoSistema {
 }
 
 function Abrir-Antivirus {
+    Clear-Host
     Write-Host '--- Deshabilitar temporalmente el antivirus ---' -ForegroundColor Cyan
     if (-not (Confirmar 'Se deshabilitara temporalmente el antivirus. Continuar?')) { return }
     Ejecutar-ScriptRepo 'WindowsSecurityManager.ps1'
 }
 
 function Inventario-Software {
+    Clear-Host
     Write-Host '--- Inventario de software ---' -ForegroundColor Cyan
     if (-not (Confirmar 'Se generara un inventario del equipo y programas instalados en el Escritorio. Continuar?')) { return }
     Ejecutar-ScriptRepo 'inventario-pre-formateo.ps1'
 }
 
 function Respaldar-WiFi {
+    Clear-Host
     Write-Host '--- Respaldar contrasenas Wi-Fi ---' -ForegroundColor Cyan
     if (-not (Confirmar 'Se abrira la herramienta de respaldo y restauracion de redes Wi-Fi. Continuar?')) { return }
     Ejecutar-ScriptRepo 'respaldo-wifi.ps1'
 }
 
+function Invoke-PreFormateoCompleto {
+    Clear-Host
+    Write-Host '--- Pre-formateo completo (Info + Software + Wi-Fi) ---' -ForegroundColor Cyan
+    Write-Host 'Generara en una sola carpeta del Escritorio:'
+    Write-Host ' - InfoSistema.txt (datos del equipo y numero de serie)'
+    Write-Host ' - programas-instalados.csv, winget.json y resumen.txt'
+    Write-Host ' - Wi-Fi\ (perfiles XML y wifi-claves.txt)'
+    Write-Host ''
+    if (-not (Confirmar 'Iniciar el respaldo pre-formateo completo?')) { return }
+
+    $fecha = Get-Date -Format 'yyyy-MM-dd_HHmm'
+    $escritorio = [Environment]::GetFolderPath('Desktop')
+    $carpeta = Join-Path $escritorio "PreFormateo-$env:COMPUTERNAME-$fecha"
+    New-Item -ItemType Directory -Path $carpeta -Force | Out-Null
+
+    # 1. Informacion del sistema
+    Write-Host '1/3 Guardando informacion del sistema...' -ForegroundColor Cyan
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem
+        $cs = Get-CimInstance Win32_ComputerSystem
+        $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+        $bios = Get-CimInstance Win32_BIOS
+        @(
+            '--- Informacion del sistema ---'
+            "Fecha:         $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+            "Equipo:        $env:COMPUTERNAME"
+            "Usuario:       $env:USERNAME"
+            "Sistema:       $($os.Caption) $($os.OSArchitecture)"
+            "Version:       $($os.Version)  Build $($os.BuildNumber)"
+            "Fabricante:    $($cs.Manufacturer) $($cs.Model)"
+            "No. Serie:     $($bios.SerialNumber)"
+            "Procesador:    $($cpu.Name)"
+            ("RAM total:     {0:N1} GB" -f ($cs.TotalPhysicalMemory / 1GB))
+            "Ultimo inicio: $($os.LastBootUpTime)"
+        ) | Out-File -LiteralPath (Join-Path $carpeta 'InfoSistema.txt') -Encoding UTF8 -Force
+        Write-Host '   InfoSistema.txt listo.' -ForegroundColor Green
+    }
+    catch {
+        Write-Host "   Error en InfoSistema: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+
+    # 2. Inventario de software y resumen
+    Write-Host '2/3 Generando inventario de software...' -ForegroundColor Cyan
+    try {
+        $rutas = @(
+            'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+            'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+        )
+        $programas = Get-ItemProperty $rutas -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -and $_.Publisher -notmatch 'Microsoft Corporation|Windows' } |
+            Select-Object @{n = 'Programa'; e = { $_.DisplayName } },
+                          @{n = 'Version'; e = { $_.DisplayVersion } },
+                          @{n = 'Editor'; e = { $_.Publisher } },
+                          @{n = 'FechaInstalacion'; e = { $_.InstallDate } } |
+            Sort-Object Programa -Unique
+
+        $programas | Export-Csv (Join-Path $carpeta 'programas-instalados.csv') -NoTypeInformation -Encoding UTF8
+
+        if (Get-Command winget -ErrorAction SilentlyContinue) {
+            winget export -o (Join-Path $carpeta 'winget.json') --accept-source-agreements | Out-Null
+        }
+
+        $discos = Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object {
+            "  $($_.DeviceID)  Total: $([math]::Round($_.Size/1GB,1)) GB  Libre: $([math]::Round($_.FreeSpace/1GB,1)) GB"
+        }
+        $red = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+            Where-Object { $_.IPAddress -notlike '127.*' } | ForEach-Object {
+                "  $($_.InterfaceAlias): $($_.IPAddress)"
+            }
+        $impresoras = Get-Printer -ErrorAction SilentlyContinue | ForEach-Object {
+            "  $($_.Name) [$($_.PortName)]"
+        }
+
+        @(
+            "=== INVENTARIO PRE-FORMATEO ==="
+            "Fecha:    $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
+            "Equipo:   $env:COMPUTERNAME"
+            "Usuario:  $env:USERNAME"
+            "Programas detectados: $(@($programas).Count)"
+            ''
+            'DISCOS:'
+            $discos
+            ''
+            'RED (IPv4):'
+            $red
+            ''
+            'IMPRESORAS:'
+            $impresoras
+        ) | Out-File -LiteralPath (Join-Path $carpeta 'resumen.txt') -Encoding UTF8 -Force
+        Write-Host '   Inventario listo.' -ForegroundColor Green
+    }
+    catch {
+        Write-Host "   Error en inventario: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+
+    # 3. Respaldo Wi-Fi
+    Write-Host '3/3 Exportando perfiles y claves Wi-Fi...' -ForegroundColor Cyan
+    try {
+        $carpetaWiFi = Join-Path $carpeta 'Wi-Fi'
+        New-Item -ItemType Directory -Path $carpetaWiFi -Force | Out-Null
+        & netsh wlan export profile folder="$carpetaWiFi" key=clear | Out-Null
+        $xmls = Get-ChildItem -Path $carpetaWiFi -Filter '*.xml' -ErrorAction SilentlyContinue
+        $claves = foreach ($x in $xmls) {
+            try {
+                [xml]$doc = Get-Content -LiteralPath $x.FullName -Raw -Encoding UTF8
+                $ssid = $doc.WLANProfile.name
+                $key = $doc.WLANProfile.MSM.security.sharedKey.keyMaterial
+                if (-not $key) { $key = '(sin clave o empresarial)' }
+                "SSID: $ssid | Clave: $key"
+            } catch {}
+        }
+        if ($claves) {
+            $claves | Out-File -LiteralPath (Join-Path $carpeta 'wifi-claves.txt') -Encoding UTF8 -Force
+        }
+        Write-Host "   Wi-Fi listo ($(@($xmls).Count) perfiles)." -ForegroundColor Green
+    }
+    catch {
+        Write-Host "   Error exportando Wi-Fi: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+
+    Write-Host ''
+    Write-Host "Pre-formateo completo guardado en: $carpeta" -ForegroundColor Green
+    Start-Process explorer.exe -ArgumentList "`"$carpeta`""
+}
+
 function Limpiar-Temporales {
+    Clear-Host
     Write-Host '--- Limpiar archivos temporales y Prefetch ---' -ForegroundColor Cyan
     if (-not (Confirmar 'Se borraran los temporales del usuario, de Windows y el Prefetch. Continuar?')) { return }
     $rutas = @($env:TEMP, "$env:SystemRoot\Temp", "$env:LOCALAPPDATA\Temp")
@@ -307,15 +438,38 @@ function Limpiar-Temporales {
 }
 
 function Limpiar-DNS {
-    Write-Host '--- Limpiar cache DNS ---' -ForegroundColor Cyan
-    try {
-        ipconfig /flushdns | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "ipconfig devolvio codigo $LASTEXITCODE" }
-        Write-Host 'Cache DNS limpiada.' -ForegroundColor Green
+    Clear-Host
+    Write-Host '--- Limpiar cache DNS y restablecer red ---' -ForegroundColor Cyan
+     if (-not (Confirmar 'Se limpiara la cache DNS y se restablecera la red. Continuarar  ?')) { return }
+    if (-not (Test-Admin)) {
+        Write-Host 'Aviso: sin permisos de Administrador, Winsock y TCP/IP pueden fallar.' -ForegroundColor Yellow
     }
-    catch {
-        Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red
+
+    $pasos = @(
+        @{ Nombre = 'Limpiar cache DNS';       Cmd = { ipconfig /flushdns } }
+        @{ Nombre = 'Liberar IP (DHCP)';       Cmd = { ipconfig /release } }
+        @{ Nombre = 'Renovar IP (DHCP)';       Cmd = { ipconfig /renew } }
+        @{ Nombre = 'Restablecer Winsock';     Cmd = { netsh winsock reset } }
+        @{ Nombre = 'Restablecer pila TCP/IP'; Cmd = { netsh int ip reset } }
+    )
+
+    foreach ($p in $pasos) {
+        Write-Host "Ejecutando: $($p.Nombre)..." -ForegroundColor Cyan
+        try {
+            & $p.Cmd | Out-Null
+            if ($LASTEXITCODE -eq 0) {
+                Write-Host "   $($p.Nombre): OK" -ForegroundColor Green
+            }
+            else {
+                Write-Host "   $($p.Nombre): aviso (codigo $LASTEXITCODE)" -ForegroundColor Yellow
+            }
+        }
+        catch {
+            Write-Host "   Error en $($p.Nombre): $($_.Exception.Message)" -ForegroundColor Red
+        }
     }
+
+    Write-Host 'Red restablecida. Si el problema persiste, reinicia el equipo.' -ForegroundColor Green
 }
 
 function Limpiar-PowerShell {
@@ -324,7 +478,7 @@ function Limpiar-PowerShell {
         [switch]$NoAbrirCarpeta,
         [switch]$LimpiarDescargas
     )
-
+   
     Write-Host '--- Limpiar historial de PowerShell ---' -ForegroundColor Cyan
     if (-not $SinConfirmar) {
         if (-not (Confirmar 'Se limpiara el historial de comandos de PowerShell. Continuar?')) { return }
@@ -448,6 +602,7 @@ function Reiniciar-Equipo {
 }
 
 function Analizar-DiscoDuro {
+    Clear-Host
     $ejecutable = if ([System.Environment]::Is64BitOperatingSystem) { 'DiskInfo64.exe' } else { 'DiskInfo32.exe' }
     Descargar-ZipRepo `
         -Titulo 'Analizar estado del disco duro usando CrystalDiskInfo' `
@@ -1054,26 +1209,27 @@ do {
     Write-Host '  [ 2 ]. Inventario de software'
     Write-Host '  [ 3 ]. Analizar estado del disco duro'
     Write-Host ''
-    Write-Host '=========== RESPALDO DE INFORMACIÓN =============' -ForegroundColor Magenta
+    Write-Host '=========== RESPALDO DE INFORMACION =============' -ForegroundColor Magenta
     Write-Host '  [ 4 ]. Respaldo de documentos'
     Write-Host '  [ 5 ]. Respaldar contrasenas Wi-Fi'
+    Write-Host '  [ 6 ]. Respaldo completo (Info + Software + Wi-Fi)'
     Write-Host ''
     Write-Host '================== ANTIVIRUS ====================' -ForegroundColor Magenta
-    Write-Host '  [ 6 ]. Deshabilitar antivirus'
+    Write-Host '  [ 7 ]. Deshabilitar antivirus'
     Write-Host ''
     Write-Host '============== MICROSOFT OFFICE =================' -ForegroundColor Magenta
-    Write-Host '  [ 7 ]. Microsoft Office'
+    Write-Host '  [ 8 ]. Microsoft Office'
     Write-Host ''
     Write-Host '================ PROGRAMAS ======================' -ForegroundColor Magenta
-    Write-Host '  [ 8 ]. Descargar programas'
+    Write-Host '  [ 9 ]. Descargar programas'
     Write-Host ''
     Write-Host '=============== LIMPIADORES =====================' -ForegroundColor Magenta
-    Write-Host '  [  9 ] . Limpiar archivos temporales'
-    Write-Host '  [ 10 ] . Limpiar cache DNS'
-    Write-Host '  [ 11 ] . Limpiar PowerShell (historial)'
+    Write-Host '  [ 10 ] . Limpiar archivos temporales'
+    Write-Host '  [ 11 ] . Limpiar cache DNS y restablecer red'
+    Write-Host '  [ 12 ] . Limpiar PowerShell (historial)'
     Write-Host ''
     Write-Host '=================================================' -ForegroundColor Magenta
-    Write-Host '                        [ 12 ]. Reiniciar equipo'
+    Write-Host '                        [ 13 ]. Reiniciar equipo'
     Write-Host ''
     Write-Host '                        [  0 ]. Salir'
     Write-Host ''
@@ -1087,13 +1243,14 @@ do {
         '3' { Analizar-DiscoDuro; Pausa }
         '4' { Menu-RespaldoDocumentos }
         '5' { Respaldar-WiFi; Pausa }
-        '6' { Abrir-Antivirus; Pausa }
-        '7' { Menu-Office }
-        '8' { Menu-Programas }
-        '9' { Limpiar-Temporales; Pausa }
-        '10' { Limpiar-DNS; Pausa }
-        '11' { Limpiar-PowerShell; Pausa }
-        '12' { Reiniciar-Equipo }
+        '6' { Invoke-PreFormateoCompleto; Pausa }
+        '7' { Abrir-Antivirus; Pausa }
+        '8' { Menu-Office }
+        '9' { Menu-Programas }
+        '10' { Limpiar-Temporales; Pausa }
+        '11' { Limpiar-DNS; Pausa }
+        '12' { Limpiar-PowerShell; Pausa }
+        '13' { Reiniciar-Equipo }
         '0' {
             # Al salir: limpia el historial de PowerShell y la pantalla (CLS).
             Clear-Host
@@ -1118,6 +1275,6 @@ do {
             Clear-Host
            
         }
-        default { Write-Host 'Opcion no valida, elige un numero del 0 al 12.' -ForegroundColor Yellow; Pausa }
+        default { Write-Host 'Opcion no valida, elige un numero del 0 al 13.' -ForegroundColor Yellow; Pausa }
     }
 } while ($opcion.Trim() -ne '0')
